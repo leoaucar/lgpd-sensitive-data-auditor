@@ -32,7 +32,7 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V21 | R14 | The import-rule test passes, and fails when a forbidden import is added | Unit | pass, 2026-12-21 |
 | V22 | R15 | A test pull request with a forbidden import fails CI and can't be merged | Manual | pass, 2026-12-21: `pytest` failed on the import rule and GitHub reported the merge as blocked (PR #2) |
 | V23 | R16 | Every class and function is in `docs/code-guide.md`, and links between files work | Unit | pass, 2026-12-21 |
-| V24 | R16 | The README's commands work as written, from a fresh clone | Manual | not run |
+| V24 | R16 | The README's commands work as written, from a fresh clone | Manual | pass, 2026-12-21. `load` ran from the working folder, because `.env` is never copied. In the fresh clone it stops and names the missing setting |
 
 V15 grants temporary read access on one table and removes it afterwards, even if the test fails. V17 runs after it, so a forgotten grant would be caught.
 
