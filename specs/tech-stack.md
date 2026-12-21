@@ -16,8 +16,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
   - One workspace, with no account console or account-level APIs.
   - Going over quota shuts compute down for the day, or for the month in extreme cases.
   - Inactive accounts may be deleted, and commercial use is not allowed.
-- **Confirmed by T0 (2026-12-21):** creating a catalog, secret scope, column mask, custom SQL function, and `INSERT OVERWRITE` keeping tags and masks.
-- **To test:** service principal with OAuth secret. The fallback is in the `data_foundation` plan.
+- **Confirmed by T0 (2026-12-21):** creating a catalog, service principal with OAuth secret, secret scope, column mask, custom SQL function, and `INSERT OVERWRITE` keeping tags and masks.
 
 ### Google Cloud (landing bucket and LLM)
 - **Why:** GCS is a realistic landing zone, and Vertex AI supports keyless login from GitHub Actions.

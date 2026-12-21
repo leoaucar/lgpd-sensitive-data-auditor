@@ -9,7 +9,7 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 
 | ID | Req. | Check | Type | Result |
 |---|---|---|---|---|
-| V1 | R1 | Every row of the platform table below is filled in | Manual | not run |
+| V1 | R1 | Every row of the platform table below is filled in | Manual | pass, 2026-12-21 |
 | V2 | R2 | Two runs with the same seed and size give files with the same SHA-256. A different seed doesn't | Unit | not run |
 | V3 | R3 | Every 11-digit number in every file, including inside free text, fails the official CPF and NIS checks | Unit | not run |
 | V4 | R3 | `br_numbers` accepts correct check digits and rejects wrong ones. Valid examples are computed in the test, never written down | Unit | not run |
@@ -41,10 +41,10 @@ Run with `uv run scripts/platform_check.py`.
 | Check | Result | Fallback used | Date |
 |---|---|---|---|
 | Create a catalog from SQL | pass | none | 2026-12-21 |
-| Service principal with OAuth secret | not run | | |
+| Service principal with OAuth secret | pass: signs in, is refused a table and a secret without grants, and sees `***` once granted | none | 2026-12-21 |
 | Secret scope and `secret()` in SQL | pass | none | 2026-12-21 |
 | Built-in `hmac()` | pass | none | 2026-12-21 |
-| Column mask with `session_user()` | pass for the owner. What a second identity sees is tested with the service principal | none | 2026-12-21 |
+| Column mask with `session_user()` | pass: the owner sees the value, the service principal sees `***` | none | 2026-12-21 |
 | `INSERT OVERWRITE` keeps tags and masks | pass | none | 2026-12-21 |
 | Custom SQL function | pass | none | 2026-12-21 |
 | Gemini function calling | pass, with `gemini-3.5-flash-lite` | none | 2026-12-21 |
