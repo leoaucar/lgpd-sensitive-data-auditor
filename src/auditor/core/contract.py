@@ -107,6 +107,17 @@ def _basis_fits(column: ColumnRule) -> bool:
     return column.legal_basis.startswith(article)
 
 
+# REVIEW: only the contract decides which columns these are. One that isn't classified as such
+# is never part of a group, however identifying it is.
+def quasi_identifiers(rule: TableRule) -> list[str]:
+    """Return the columns that could identify someone together, in alphabetical order."""
+    return sorted(
+        name
+        for name, column in rule.columns.items()
+        if column.classification == Classification.QUASI_IDENTIFICADOR
+    )
+
+
 def load_contract(path: Path) -> Contract:
     """Read one contract file, or raise a ContractError naming the file and field."""
     try:

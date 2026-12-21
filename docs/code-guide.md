@@ -57,6 +57,7 @@ Reads a YAML contract and refuses it if anything is wrong.
 | `Contract._is_consistent` | Runs when a contract is created, and refuses it if `_find_problems` finds any |
 | `Contract._find_problems` | Checks what one field can't know alone, such as a layer name that isn't declared |
 | `_basis_fits` | Sensitive data needs a legal basis from art. 11, other personal data one from art. 7 |
+| `quasi_identifiers` | The columns of a table that could identify someone together, in alphabetical order |
 | `load_contract` | Reads one file, and turns YAML and Pydantic errors into a `ContractError` |
 | `load_contracts` | Reads every contract in a folder. Two files can't share an ID |
 
@@ -110,6 +111,27 @@ Four interfaces, written as `Protocol` classes. The first three are implemented 
 | Plain hash of a CPF | At least 80% of the filled values |
 
 **Worth knowing:** about 1 in 100 random 11-digit numbers is a valid CPF by chance. In the demo, `protocolo` has 148 of them in 15,000 rows, and it is rightly not flagged.
+
+### `rules.py`: turns measurements into findings
+
+| Name | What it does |
+|---|---|
+| `evaluate` | Compares one run with the contract and returns the findings. It reads no file and no database |
+| `_stale_declarations` | Declared, but the column doesn't exist |
+| `_wrong_layer` | Found in a layer the contract doesn't allow. Nothing else is reported for that column |
+| `_unprotected` | A required tag, mask or keyed hash is missing or doesn't work |
+| `_undeclared` | An identifier was detected that the contract doesn't mention |
+| `_too_identifiable` | A Gold table's smallest group is under the minimum |
+| `Citation`, `Citation.article_id` | The LGPD articles of one kind of finding, and those articles as one text |
+| `ArticleMap` | One citation per kind of finding. A missing one is an error |
+| `load_articles` | Reads `policy/rule_article_map.yaml` |
+| `_Place`, `_Place.finding` | Where a finding is, and the one place where findings are built |
+| `_rule_of` | What the contract says about a column |
+| `_contract_ref` | The closest contract entry that exists: the column, its table, or the layer |
+| `_column_profile` | One column's measurements, if its table was measured |
+| `_share` | Describes a count, such as `310 of 1090` |
+
+**Worth knowing:** a table that couldn't be measured is still checked for missing columns and wrong layers, because the inventory is enough for those. Nothing else is claimed about it.
 
 ### `br_numbers.py`: CPF and NIS rules
 
@@ -238,7 +260,6 @@ The one module in the package, outside the adapters, that may import platform co
 | `DatabricksProfiler._check_not_masked` | Stops if the login sees `***`, because the mask would hide problems from the auditor |
 | `DatabricksProfiler._profile_sql` | Builds the one query that measures all columns |
 | `DatabricksProfiler._smallest_group` | The fewest people in one group of a Gold table. A missing value is a group of its own |
-| `quasi_identifiers` | The columns that could identify someone together, from the contract |
 | `_number` | Reads a number that may be missing |
 | `_column_profile` | Turns one row of the query into a `ColumnProfile` |
 
@@ -317,6 +338,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_ground_truth.py` | The list of right answers is complete and agrees with the contract |
 | `unit/test_databricks_adapter.py` | Other catalogs are refused, and errors leak nothing |
 | `unit/test_detectors.py` | What is and isn't a CPF or a phone, and each limit just below and exactly on it |
+| `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
@@ -329,6 +351,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | File | What it's for |
 |---|---|
 | `contracts/cadunico.yaml` | The demo's data contract. Illustrative, not legal advice |
+| `policy/rule_article_map.yaml` | Which LGPD article each kind of finding cites. Illustrative, not legal advice |
 | `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
 | `specs/` | What was asked, how it was planned and the result of every check |
 | `DATA_NOTICE.md` | Why the data can't be real |

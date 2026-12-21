@@ -4,7 +4,7 @@ from pydantic import ValidationError
 
 from auditor.adapters.databricks.metadata import UnknownName, quote, quote_table
 from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner
-from auditor.core.contract import Classification, Contract, TableRule
+from auditor.core.contract import Contract, quasi_identifiers
 from auditor.core.detectors import MAX_STRUCTURED_LENGTH, is_free_text
 from auditor.core.models import (
     ColumnInfo,
@@ -139,15 +139,6 @@ class DatabricksProfiler:
             label,
         )
         return _number(rows[0][0])
-
-
-def quasi_identifiers(rule: TableRule) -> list[str]:
-    """Return the columns that could identify someone together, in alphabetical order."""
-    return sorted(
-        name
-        for name, column in rule.columns.items()
-        if column.classification == Classification.QUASI_IDENTIFICADOR
-    )
 
 
 def _number(value: str | None) -> int | None:

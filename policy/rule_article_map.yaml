@@ -1,0 +1,25 @@
+# Which LGPD article each kind of finding cites. Approved by the owner on 2026-12-21.
+#
+# ILLUSTRATIVE ONLY, NOT LEGAL ADVICE.
+#
+# REVIEW: art. 13, paragraph 4 defines pseudonymization "for the purposes of this article", which
+# is about public health studies. It is used here as a definition by analogy.
+
+undeclared:
+  articles: [LGPD-art6-I]
+  why: No stated purpose for this data (finalidade)
+unprotected:
+  articles: [LGPD-art46]
+  why: Security measures are required
+unprotected_plain_hash:
+  articles: [LGPD-art46, LGPD-art13-par4]
+  why: The CPF can be recovered, so it isn't pseudonymized
+wrong_layer:
+  articles: [LGPD-art6-III]
+  why: More data than this layer needs (necessidade)
+too_identifiable:
+  articles: [LGPD-art12]
+  why: People could be identified again with reasonable effort
+stale_declaration:
+  articles: [LGPD-art37]
+  why: The record of processing doesn't match reality

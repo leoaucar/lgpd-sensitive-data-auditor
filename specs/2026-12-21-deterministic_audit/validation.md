@@ -21,8 +21,8 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V10 | R7 | Common phone formats in text are recognized, and a plain 11-digit number isn't | Unit | pass, 2026-12-21 |
 | V11 | R8 | Plain MD5, SHA-1 and SHA-256 hashes of known CPFs match, and HMAC values don't | Integration | pass, 2026-12-21 |
 | V12 | R9 | Groups of 9 and 10 fall on the right side, and a missing value counts as its own value | Integration | pass, 2026-12-21 |
-| V13 | R10 | Each of the five finding types has a case that triggers it and one that doesn't | Unit | not run |
-| V14 | R11 | A column in the wrong layer that is also unprotected gives only `wrong_layer` | Unit | not run |
+| V13 | R10 | Each of the five finding types has a case that triggers it and one that doesn't | Unit | pass, 2026-12-21 |
+| V14 | R11 | A column in the wrong layer that is also unprotected gives only `wrong_layer` | Unit | pass, 2026-12-21 |
 | V15 | R12 | Every finding has a contract entry that exists, an article from the map, and a profile from its own run, or an inventory entry for `stale_declaration` | Integration | not run |
 | V16 | R13 | A second `audit` leaves the same number of rows in the queue | Integration | not run |
 | V17 | R14 | A status, name and note set by hand are unchanged after a rerun | Integration | not run |
@@ -74,4 +74,6 @@ Small differences from `plan.md`, none of which changes a requirement:
 - **Audit tables:** the columns are called `table_name` and `column_name`, because `table` and `column` would need quotes in every query. `audit.profiles` has one extra row per table, with an empty `column_name`, for the row count and the smallest group.
 - **Queries per table:** a table with masked columns takes one more query (the mask check), and so does a Gold table with a group rule.
 - **Phones:** a landline needs its area code. Without that, `2025-2026` would be a phone.
+- **`evaluate()` also takes the run ID,** because a `stale_declaration` has to name the inventory it was checked against.
+- **`wrong_layer` on a table that wasn't measured** points to the inventory, because there is no profile. The finding only depends on the column existing.
 - **V9 and real CPFs:** testing offset 0 needs numbers that pass the official rule. Only their first 9 digits are sent, and Databricks tries every ending, so no complete number is sent.

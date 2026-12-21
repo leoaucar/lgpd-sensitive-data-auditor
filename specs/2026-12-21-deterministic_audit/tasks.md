@@ -25,9 +25,9 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 **Covers:** R10, R11, R12
 
-- [ ] Write `policy/rule_article_map.yaml` from the approved mapping.
-- [ ] Write `evaluate()`, one small function per finding type.
-- [ ] Write one test that should find something and one that shouldn't, for each type.
+- [x] Write `policy/rule_article_map.yaml` from the approved mapping.
+- [x] Write `evaluate()`, one small function per finding type.
+- [x] Write one test that should find something and one that shouldn't, for each type.
 
 **Done when:** every finding type has both tests, and every finding has a contract reference, an article and its evidence.
 

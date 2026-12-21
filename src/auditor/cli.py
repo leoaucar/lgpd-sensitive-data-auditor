@@ -17,11 +17,10 @@ from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner, owner
 from auditor.config import CATALOG, ROOT, ConfigError, check_google_login, load_settings
 from auditor.core.contract import Contract, ContractError, load_contracts
 from auditor.core.models import ColumnInfo, ColumnProtection, TableProfile, TableRef
+from auditor.core.rules import AUDITED_LAYERS
 from auditor.datagen.generate import COLUMNS, file_name, generate, write_csv
 from auditor.ingest import upload
 
-# Bronze is out of scope: raw data is expected there.
-AUDITED_LAYERS = ["silver", "gold"]
 REVIEW_QUEUE = TableRef(schema_name=f"{CATALOG}.gold", table="review_queue")
 
 
