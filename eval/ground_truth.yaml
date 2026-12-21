@@ -1,0 +1,77 @@
+# The right answers: every planted problem (P) and decoy (D) in the SYNTHETIC demo data.
+#
+# Only the evaluation step may read this file. If the auditor could see it, the score would
+# prove nothing.
+#
+# expected_finding is one of the auditor's five finding types, or null for a decoy.
+
+contract_id: cadunico_demo
+
+cases:
+  - id: P1
+    layer: silver
+    table: pessoas
+    column: deficiencia
+    expected_finding: unprotected
+    why: Sensitive data with no tag and no mask
+  - id: P2
+    layer: silver
+    table: pessoas
+    column: cpf
+    expected_finding: wrong_layer
+    why: The raw CPF is only allowed in Bronze
+  - id: P3
+    layer: silver
+    table: atendimentos
+    column: obs
+    expected_finding: undeclared
+    why: CPFs and phones typed into free text
+  - id: P4
+    layer: silver
+    table: pessoas
+    column: campo_07
+    expected_finding: undeclared
+    why: CPFs under a vague name, missing from the contract
+  - id: P5
+    layer: gold
+    table: perfil_territorial
+    column: cep+data_nasc+sexo      # the quasi-identifiers, in alphabetical order
+    expected_finding: too_identifiable
+    why: Groups so small that they point to one person
+  - id: P6
+    layer: silver
+    table: pessoas
+    column: cpf_sha256
+    expected_finding: unprotected
+    why: A plain hash can be reversed by hashing every possible CPF
+  - id: P7
+    layer: silver
+    table: familias
+    column: telefone_contato
+    expected_finding: stale_declaration
+    why: Declared in the contract, but the column doesn't exist
+  - id: P8
+    layer: silver
+    table: atendimentos
+    column: cod_ref
+    expected_finding: undeclared
+    why: Health codes (ICD-10) under a vague name. Day 1 is expected to miss it
+
+  - id: D1
+    layer: silver
+    table: pessoas
+    column: cpf_hash
+    expected_finding: null
+    why: A keyed hash, which can't be reversed without the key
+  - id: D2
+    layer: silver
+    table: atendimentos
+    column: protocolo
+    expected_finding: null
+    why: Random 11-digit numbers that aren't CPFs
+  - id: D3
+    layer: silver
+    table: atendimentos
+    column: cod_equipamento
+    expected_finding: null
+    why: Unit codes that only look like health codes

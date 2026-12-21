@@ -51,6 +51,7 @@ Code, docs and commits are in English. Column names, LGPD text and synthetic dat
 | Command | What it does |
 |---|---|
 | `uv sync` | Creates `.venv` with the locked packages |
+| `uv run auditor generate --seed 42 --people 10000` | Writes the synthetic CSV files to `data/` |
 | `uv run pytest tests/unit` | Unit tests: no network, no credentials |
 | `uv run ruff check` | Lint |
 | `uv run ruff format` | Format. CI runs it with `--check` |

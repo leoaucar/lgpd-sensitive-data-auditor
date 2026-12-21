@@ -10,15 +10,15 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | ID | Req. | Check | Type | Result |
 |---|---|---|---|---|
 | V1 | R1 | Every row of the platform table below is filled in | Manual | pass, 2026-12-21 |
-| V2 | R2 | Two runs with the same seed and size give files with the same SHA-256. A different seed doesn't | Unit | not run |
-| V3 | R3 | Every 11-digit number in every file, including inside free text, fails the official CPF and NIS checks | Unit | not run |
-| V4 | R3 | `br_numbers` accepts correct check digits and rejects wrong ones. Valid examples are computed in the test, never written down | Unit | not run |
-| V5 | R3 | The generator opens no file for reading and makes no network call | Unit | not run |
-| V6 | R3 | All phones use area code 23, all CEPs start with `00`, and there are no name, email or address columns | Unit | not run |
-| V7 | R4 | File names, `is_synthetic` and `DATA_NOTICE.md` carry the label | Unit | not run |
+| V2 | R2 | Two runs with the same seed and size give files with the same SHA-256. A different seed doesn't | Unit | pass, 2026-12-21 |
+| V3 | R3 | Every 11-digit number in every file, including inside free text, fails the official CPF and NIS checks | Unit | pass, 2026-12-21: 0 of all 11-digit numbers at full size. With the protection switched off, the test found 1,070 |
+| V4 | R3 | `br_numbers` accepts correct check digits and rejects wrong ones. Valid examples are computed in the test, never written down | Unit | pass, 2026-12-21 |
+| V5 | R3 | The generator opens no file for reading and makes no network call | Unit | pass, 2026-12-21 |
+| V6 | R3 | All phones use area code 23, all CEPs start with `00`, and there are no name, email or address columns | Unit | pass, 2026-12-21 |
+| V7 | R4 | File names, `is_synthetic` and `DATA_NOTICE.md` carry the label | Unit | pass, 2026-12-21 |
 | V8 | R4 | The catalog and every table have a comment saying the data is synthetic | Integration | not run |
-| V9 | R5 | Git tracks no data file, and `data/` is ignored | Unit | not run |
-| V10 | R6 | The files have exactly the columns in `plan.md`, with about 10,000 people | Unit | not run |
+| V9 | R5 | Git tracks no data file, and `data/` is ignored | Unit | pass, 2026-12-21 |
+| V10 | R6 | The files have exactly the columns in `plan.md`, with about 10,000 people | Unit | pass, 2026-12-21 |
 | V11 | R7 | A second `load` leaves every Bronze row count unchanged | Integration | not run |
 | V12 | R7 | Bronze personal columns are tagged | Integration | not run |
 | V13 | R8 | `cpf_hash` differs from every plain hash of the CPF, and the same CPF always gives the same token | Integration | not run |

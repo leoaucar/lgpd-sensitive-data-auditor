@@ -3,7 +3,14 @@ name = "lgpd-sensitive-data-auditor"
 version = "0.1.0"
 description = "Audits a lakehouse with synthetic data against a data contract and the LGPD."
 requires-python = "==3.12.*"
-dependencies = ["pydantic>=2.12", "pyyaml>=6.0"]
+dependencies = [
+    "faker>=40.83.0",
+    "pydantic>=2.12",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+auditor = "auditor.cli:main"
 
 [dependency-groups]
 dev = ["mypy>=1.18", "pytest>=8.4", "ruff>=0.14", "types-pyyaml>=6.0"]

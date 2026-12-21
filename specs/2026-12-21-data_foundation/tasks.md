@@ -45,11 +45,11 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R2, R3, R4, R5, R6, R11
 
-- [ ] Write the CPF and NIS rules in `br_numbers.py`, with tests first.
-- [ ] Write the generator and its sentence templates.
-- [ ] Write `eval/ground_truth.yaml` with P1–P8 and D1–D3.
-- [ ] Write `DATA_NOTICE.md`.
-- [ ] Add the synthetic-data tests to CI.
+- [x] Write the CPF and NIS rules in `br_numbers.py`, with tests first.
+- [x] Write the generator and its sentence templates.
+- [x] Write `eval/ground_truth.yaml` with P1–P8 and D1–D3.
+- [x] Write `DATA_NOTICE.md`.
+- [x] Add the synthetic-data tests to CI.
 
 **Done when:** two runs give identical files, and no generated 11-digit number passes the official CPF or NIS check.
 
