@@ -1,6 +1,6 @@
 # Spec: Data foundation
 
-- **Status:** implementing
+- **Status:** done
 - **Created:** 2026-12-21
 - **Day:** 1, tasks T0–T3 and T3b
 - **Depends on:** nothing
@@ -86,11 +86,11 @@ From an empty workspace, build a labelled synthetic lakehouse (Bronze, Silver, G
 
 `validation.md` will hold one check per requirement. The spec is done when:
 
-- [ ] An empty workspace becomes a filled Gold layer by following the documented steps.
-- [ ] Running those steps again changes no row counts and removes no tags or masks.
-- [ ] The restricted identity is refused on Bronze, Silver and the vault, while the owner can read them.
-- [ ] A test proves that no generated CPF or NIS is officially valid.
-- [ ] Every planted case is really present in the data.
+- [x] An empty workspace becomes a filled Gold layer by following the documented steps.
+- [x] Running those steps again changes no row counts and removes no tags or masks.
+- [x] The restricted identity is refused on Bronze, Silver and the vault, while the owner can read them.
+- [x] A test proves that no generated CPF or NIS is officially valid.
+- [x] Every planted case is really present in the data.
 
 ## Risks
 

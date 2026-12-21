@@ -92,5 +92,5 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 ## Closing the spec
 
-- [ ] Run every check in `validation.md` at full size and record the real results.
-- [ ] Owner accepts, and the status becomes `done`.
+- [x] Run every check in `validation.md` at full size and record the real results.
+- [x] Owner accepts, and the status becomes `done`.
