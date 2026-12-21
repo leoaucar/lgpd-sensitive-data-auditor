@@ -30,7 +30,7 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V19 | R12 | Every declared column has a classification, purpose, legal basis and allowed layers. `cpf` is personal, `raca_cor` and `deficiencia` are sensitive | Unit | pass, 2026-12-21 |
 | V20 | R13 | Both contracts load, and a broken one gives an error naming the file and the field | Unit | pass, 2026-12-21 |
 | V21 | R14 | The import-rule test passes, and fails when a forbidden import is added | Unit | pass, 2026-12-21 |
-| V22 | R15 | A test pull request with a forbidden import fails CI and can't be merged | Manual | partly: CI fails on the import rule (PR #2, 2026-12-21). Blocking the merge is not tested yet, because it needs the public repo |
+| V22 | R15 | A test pull request with a forbidden import fails CI and can't be merged | Manual | pass, 2026-12-21: `pytest` failed on the import rule and GitHub reported the merge as blocked (PR #2) |
 
 V15 grants temporary read access on one table and removes it afterwards, even if the test fails. V17 runs after it, so a forgotten grant would be caught.
 
