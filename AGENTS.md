@@ -1,0 +1,51 @@
+# Instructions for coding agents
+
+LGPD Sensitive-Data Auditor: a learning and portfolio project. It inspects a lakehouse with synthetic data and writes cited findings to a human review queue.
+
+## Read first
+
+1. `specs/constitution.md`: the rules. They win over everything else in this repo.
+2. `specs/tech-stack.md`: the tools, and why we chose them.
+3. The folder of the spec you're working on.
+
+## Spec-Driven Development
+
+Each spec is a folder, `specs/YYYY-MM-DD-spec_name/` (date created, name in snake_case, never renamed):
+
+- `spec.md`: what and why, with numbered requirements. No implementation detail.
+- `plan.md`: how. Design, interfaces, data model, choices, risks.
+- `tasks.md`: ordered tasks, each with the requirements it covers, a "done when" and its `REVIEW:` points.
+- `validation.md`: a check for each requirement, how to run it, and the real result.
+
+**Gates**
+1. Draft `spec.md`, then stop for the owner's approval.
+2. Draft `plan.md`, `tasks.md` and the checks in `validation.md`, then stop for approval.
+3. Implement one task at a time.
+4. Fill in the results in `validation.md`, then stop for acceptance.
+
+**Status** is a line at the top of `spec.md`: `draft`, `approved`, `implementing` or `done`. Set `approved` or `done` only when the owner has said so.
+
+- Planning work writes documents only. Implementation work covers only tasks in an approved spec.
+- If the plan turns out to be wrong, stop and propose a change to the documents. Don't work around it in code.
+
+## Learning mode
+
+- For every significant choice, briefly explain why, the alternative and the trade-off.
+- Mark code the owner must understand with `# REVIEW: <one-line reason>` (`-- REVIEW:` in SQL), and list those points at the end of each task.
+- Prefer simple code over clever code. Don't hide logic in a framework.
+- At the end of each day, write `docs/learning/dayN.md`: what was learned, and what to be able to explain in an interview.
+
+## Safety
+
+- Never read, request or use real personal data, even to make the synthetic data more realistic.
+- Never print, log or commit raw values from data columns, or any secret. `.env` is git-ignored and never written by an agent.
+- Never run the auditor against anything other than the synthetic demo catalog.
+- Report failed checks as failed, with the output.
+
+## Language
+
+Code, docs and commits are in English. Column names, LGPD text and synthetic data stay in Portuguese.
+
+## Commands
+
+None yet: there is no code. Task T1 of `data_foundation` adds the setup, test and lint commands here.
