@@ -8,9 +8,8 @@ from typing import Literal, Self
 import yaml
 from pydantic import Field, ValidationError, model_validator
 
-from auditor.core.models import Model
+from auditor.core.models import Identifier, Model
 
-Identifier = Literal["cpf", "cpf_hash", "phone"]
 Protection = Literal["tag", "mask", "hmac"]
 NO_LEGAL_BASIS = "nao_aplicavel"
 

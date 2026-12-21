@@ -53,6 +53,7 @@ Code, docs and commits are in English. Column names, LGPD text and synthetic dat
 | `uv sync` | Creates `.venv` with the locked packages |
 | `uv run auditor generate --seed 42 --people 10000` | Writes the synthetic CSV files to `data/` |
 | `uv run auditor load` | Fills every layer. `--source local` skips the bucket |
+| `uv run auditor audit` | Measures Silver and Gold, and saves the results in `audit.*` |
 | `uv run auditor reset` | Drops the demo schemas, after typing the catalog name |
 | `uv run pytest tests/unit` | Unit tests: no network, no credentials |
 | `uv run pytest tests/integration` | Needs Databricks. Run `reset` first if another dataset is loaded |

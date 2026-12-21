@@ -9,6 +9,7 @@ from databricks.sdk import WorkspaceClient
 
 from auditor.adapters.databricks.sql_runner import SqlRunner
 from auditor.config import CATALOG, ROOT
+from auditor.core.detectors import CPF_IN_TEXT, CPF_PATTERN, PHONE_IN_TEXT
 
 SQL = ROOT / "sql"
 SCHEMAS = ["bronze", "silver", "gold", "vault", "audit"]
@@ -22,6 +23,12 @@ AFTER_BRONZE = [
     ["vault.cpf_tokens", "silver.pessoas", "silver.familias", "silver.atendimentos"],
     ["gold.resumo_faixa_etaria", "gold.perfil_territorial"],
 ]
+
+DETECTOR_PATTERNS = {
+    "cpf_pattern": CPF_PATTERN,
+    "cpf_in_text": CPF_IN_TEXT,
+    "phone_in_text": PHONE_IN_TEXT,
+}
 
 
 class WrongDataset(Exception):
@@ -64,6 +71,13 @@ class Lakehouse:
             },
         )
         self._ensure_key()
+
+    def set_up_audit(self) -> None:
+        """Create the audit tables where missing, and bring the detector functions up to date."""
+        files = [SQL / "audit" / "tables.sql", SQL / "audit" / "functions.sql"]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # list() waits for both files, and raises the error if one failed.
+            list(pool.map(lambda path: self._run_file(path, DETECTOR_PATTERNS), files))
 
     def check_dataset(self, file_names: dict[str, str]) -> None:
         """Stop if Bronze already holds other files, because loading would mix them."""

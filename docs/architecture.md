@@ -32,7 +32,7 @@ flowchart LR
   T -.-> SC
 ```
 
-The left box exists today. The right box is the next spec, `deterministic_audit`.
+The left box exists today. The right box is the spec in progress, `deterministic_audit`: the measurements exist, and the rules and the review queue come next.
 
 ## The layers
 
@@ -42,7 +42,7 @@ The left box exists today. The right box is the next spec, `deterministic_audit`
 | `silver` | Typed rows. CPFs get tokens, sensitive columns get masks | Owner |
 | `gold` | Aggregates only | Owner. Later, the restricted identity can read the review queue |
 | `vault` | Links each CPF token to its CPF | Owner |
-| `audit` | The mask function now, the measurements later | Owner and the restricted identity |
+| `audit` | The mask and detector functions, and the measurements | Owner and the restricted identity |
 
 The **restricted identity** is a Databricks service principal. The Day 2 AI agent will use it, so its limits come from the platform and not from a prompt.
 

@@ -6,12 +6,12 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 **Covers:** R1, R2, R3, R4, R5, R6, R7, R8, R9, R15
 
-- [ ] Write the Python detectors, with tests first.
-- [ ] Write the SQL functions and the test that compares them with Python.
-- [ ] Create the `audit` tables.
-- [ ] Write the inventory, the protection checker and the profiler.
-- [ ] Turn Databricks errors into `QueryFailed`, without the original message.
-- [ ] Record tables that fail as "not checked".
+- [x] Write the Python detectors, with tests first.
+- [x] Write the SQL functions and the test that compares them with Python.
+- [x] Create the `audit` tables.
+- [x] Write the inventory, the protection checker and the profiler.
+- [x] Turn Databricks errors into `QueryFailed`, without the original message.
+- [x] Record tables that fail as "not checked".
 
 **Done when:** the Python and SQL checks agree on every test case, no generated CPF appears in `audit.*` or the logs, and a table that fails on purpose doesn't stop the others.
 
