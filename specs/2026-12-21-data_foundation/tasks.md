@@ -4,9 +4,10 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 ## Before T0 (owner)
 
-- [ ] Create a Databricks Free Edition workspace.
-- [ ] Create a Google Cloud project with billing, a budget alert and a bucket in `us-central1`.
-- [ ] Run `gcloud auth application-default login`.
+- [x] Create a Databricks Free Edition workspace.
+- [x] Create a Google Cloud project with billing, a budget alert and a bucket in `us-central1`.
+- [x] Run `gcloud auth application-default login`, with `CLOUDSDK_CONFIG` set to this project's own folder.
+- [x] Fill in `.env`.
 - [ ] Run `gh auth refresh -s workflow`, so CI files can be pushed (needed in T1).
 
 ## T0. Platform check

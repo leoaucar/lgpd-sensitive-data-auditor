@@ -112,7 +112,7 @@ Only columns in tables that were measured are judged by steps 3 to 5. A table th
 
 ## Citations (R12)
 
-Proposed mapping for `policy/rule_article_map.yaml`. **The owner reviews this.**
+Mapping for `policy/rule_article_map.yaml`, approved by the owner on 2026-12-21.
 
 | Finding | Article | Why |
 |---|---|---|

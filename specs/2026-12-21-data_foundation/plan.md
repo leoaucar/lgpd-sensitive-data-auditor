@@ -65,6 +65,8 @@ The Gemini check doesn't block Day 1.
 ### Signing in (R10)
 - **Owner:** browser login through `databricks-sdk`, so there is no token to store and no CLI to install. Alternative: a personal access token. Trade-off: a login window opens now and then.
 - **Restricted identity:** its OAuth secret goes in `.env`, which only the owner writes.
+- **Google Cloud:** the login for this project lives in its own folder, named by `CLOUDSDK_CONFIG` in `.env`, so it never touches the owner's other Google credentials. `config.py` loads `.env` before any Google library starts, and stops if the login's project isn't `GOOGLE_CLOUD_PROJECT`.
+- **Settings in `.env`:** `DATABRICKS_HOST`, `DATABRICKS_WAREHOUSE_ID`, `GOOGLE_CLOUD_PROJECT`, `GCS_BUCKET`, `CLOUDSDK_CONFIG`. T0 adds the restricted identity's credentials.
 - **Catalog guard:** `sql_runner.py` refuses to start unless the catalog is exactly `lgpd_demo_synthetic` (or the fallback chosen in T0). This is how "never run against anything else" is enforced.
 
 ### Numbers that can't be real (R3)
@@ -183,12 +185,12 @@ One workflow with separate jobs, which run at the same time: `ruff`, `mypy`, `py
 
 - **`secret()` is in preview in Databricks SQL.** T0 tests it, and there is a fallback.
 - **Area code 23** is listed as unused by a news source, not an official Anatel list. The number is also never dialled or sent anywhere.
-- **Blocking merges needs a public repo,** as far as we know, on a free GitHub account. See decision 1.
+- **Blocking merges needs a public repo,** as far as we know, on a free GitHub account. Decision 1 covers this.
 - **Quota:** develop with `--people 500`, and use full size only for validation.
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-21)
 
-1. **Make the repo public during T1?** Recommended, once the secret scan passes. Without it, CI still runs but can't block a merge, so R15 would be only partly met. You would change the setting yourself.
+1. **The repo becomes public during T1,** after the secret scan passes. The owner changes the setting.
 2. **Disability counts as health data,** so `deficiencia` is `sensivel`. LGPD art. 5, II doesn't name disability, so this is an interpretation.
 
 ## Sources (checked 2026-12-21)
