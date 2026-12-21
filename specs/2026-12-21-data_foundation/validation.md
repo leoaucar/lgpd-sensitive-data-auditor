@@ -36,16 +36,18 @@ V15 grants temporary read access on one table and removes it afterwards, even if
 
 ## Platform check results (R1)
 
+Run with `uv run scripts/platform_check.py`.
+
 | Check | Result | Fallback used | Date |
 |---|---|---|---|
-| Create a catalog from SQL | not run | | |
+| Create a catalog from SQL | pass | none | 2026-12-21 |
 | Service principal with OAuth secret | not run | | |
-| Secret scope and `secret()` in SQL | not run | | |
-| Built-in `hmac()` | not run | | |
-| Column mask with `session_user()` | not run | | |
-| `INSERT OVERWRITE` keeps tags and masks | not run | | |
-| Custom SQL function | not run | | |
-| Gemini function calling | not run | | |
+| Secret scope and `secret()` in SQL | pass | none | 2026-12-21 |
+| Built-in `hmac()` | pass | none | 2026-12-21 |
+| Column mask with `session_user()` | pass for the owner. What a second identity sees is tested with the service principal | none | 2026-12-21 |
+| `INSERT OVERWRITE` keeps tags and masks | pass | none | 2026-12-21 |
+| Custom SQL function | pass | none | 2026-12-21 |
+| Gemini function calling | pass, with `gemini-3.5-flash-lite` | none | 2026-12-21 |
 
 ## Acceptance (from `spec.md`)
 

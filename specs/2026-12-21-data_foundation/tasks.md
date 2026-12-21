@@ -14,7 +14,7 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R1
 
-- [ ] Write `scripts/platform_check.py` with one function per check in `plan.md`.
+- [x] Write `scripts/platform_check.py` with one function per check in `plan.md`.
 - [ ] Owner creates the restricted identity and puts its credentials in `.env`.
 - [ ] Run it, and record each result and any fallback in `validation.md`.
 - [ ] Update `tech-stack.md`: "to test" becomes "confirmed", or names the fallback.

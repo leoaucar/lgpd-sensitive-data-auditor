@@ -1,6 +1,6 @@
 # Spec: Data foundation
 
-- **Status:** approved
+- **Status:** implementing
 - **Created:** 2026-12-21
 - **Day:** 1, tasks T0–T3
 - **Depends on:** nothing
