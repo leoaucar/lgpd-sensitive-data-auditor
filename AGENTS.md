@@ -48,4 +48,15 @@ Code, docs and commits are in English. Column names, LGPD text and synthetic dat
 
 ## Commands
 
-None yet: there is no code. Task T1 of `data_foundation` adds the setup, test and lint commands here.
+| Command | What it does |
+|---|---|
+| `uv sync` | Creates `.venv` with the locked packages |
+| `uv run auditor generate --seed 42 --people 10000` | Writes the synthetic CSV files to `data/` |
+| `uv run auditor load` | Fills every layer. `--source local` skips the bucket |
+| `uv run auditor reset` | Drops the demo schemas, after typing the catalog name |
+| `uv run pytest tests/unit` | Unit tests: no network, no credentials |
+| `uv run pytest tests/integration` | Needs Databricks. Run `reset` first if another dataset is loaded |
+| `uv run ruff check` | Lint |
+| `uv run ruff format` | Format. CI runs it with `--check` |
+| `uv run mypy` | Types |
+| `uv run scripts/platform_check.py` | Tests the platforms. Needs `.env`, and leaves only the empty demo catalog |

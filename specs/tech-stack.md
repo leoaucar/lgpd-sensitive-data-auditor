@@ -16,7 +16,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
   - One workspace, with no account console or account-level APIs.
   - Going over quota shuts compute down for the day, or for the month in extreme cases.
   - Inactive accounts may be deleted, and commercial use is not allowed.
-- **To test:** creating a catalog, service principal with OAuth secret, secret scope, column mask, custom SQL function. The full list and fallbacks are in the `data_foundation` plan.
+- **Confirmed by T0 (2026-12-21):** creating a catalog, service principal with OAuth secret, secret scope, column mask, custom SQL function, and `INSERT OVERWRITE` keeping tags and masks.
 
 ### Google Cloud (landing bucket and LLM)
 - **Why:** GCS is a realistic landing zone, and Vertex AI supports keyless login from GitHub Actions.
@@ -50,7 +50,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 - **Why:** the same CPF always gives the same token, so joins work. Without the key, the token can't be reversed by trying every CPF.
 - **Alternative:** random tokens. No key to leak, but every load must look up the vault.
 - **Trade-off:** a leaked key makes every token reversible. The key lives in a Databricks secret scope.
-- **How:** the built-in `hmac()` and `secret()` SQL functions, so no custom Python function is needed. **To test:** `secret()` is in preview in Databricks SQL.
+- **How:** the built-in `hmac()` and `secret()` SQL functions, so no custom Python function is needed. **Confirmed by T0:** both work on the free warehouse, although `secret()` is still in preview in Databricks SQL.
 
 ## Python
 
@@ -69,10 +69,10 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 - **Alternative:** abstract base classes, which fail at runtime if a method is missing.
 - **Trade-off:** Python doesn't check a `Protocol` at runtime, so we need `mypy`.
 
-### Faker (dates and seeded choices only)
-- **Why:** convenient, repeatable random values.
-- **Alternative:** Python's `random` alone.
-- **Not used for CPFs:** Faker makes CPFs with valid check digits, and some could match a real person's number.
+### Python's `random` (synthetic data)
+- **Why:** a seeded `random.Random` gives repeatable values with no extra dependency.
+- **Alternative:** Faker. Dropped in T2: its dates depend on the computer's timezone, and it makes CPFs with valid check digits, some of which could match a real person's number.
+- **Trade-off:** we write the small helper functions ourselves.
 
 ### Client libraries
 - `databricks-sdk` for uploads and SQL, `google-cloud-storage` for the bucket, `google-genai` for Gemini (Day 2).
@@ -87,7 +87,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 ## Agent (Day 2)
 
 ### Vertex AI Gemini, with the model ID in config
-- **First choice:** `gemini-3.5-flash-lite`, $0.30 in / $2.50 out per 1M tokens. **To test:** function calling.
+- **First choice:** `gemini-3.5-flash-lite`, $0.30 in / $2.50 out per 1M tokens. **Confirmed by T0:** function calling.
 - **Fallback:** `gemini-3.8-flash`, whose docs confirm function calling. $1.50 / $7.50 from January 1, 2027.
 - **Cap per run:** 200k tokens in, 20k out. At most about $0.11 or $0.45.
 - **Alternative:** an AI Studio key. Faster to set up, but it's a long-lived secret.

@@ -1,0 +1,65 @@
+"""Settings from `.env`, and the check that keeps other Google logins out."""
+
+import json
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[2]
+CATALOG = "lgpd_demo_synthetic"
+
+
+class ConfigError(Exception):
+    """A missing or unsafe setting. The message names the setting, never its value."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Where to connect. Secrets are kept out of the printed form."""
+
+    databricks_host: str
+    warehouse_id: str
+    restricted_client_id: str
+    restricted_client_secret: str = field(repr=False)
+    google_project: str
+    bucket: str
+
+
+def load_settings(*, google: bool, env_file: Path = ROOT / ".env") -> Settings:
+    """Read `.env`, or raise a ConfigError naming what is missing.
+
+    The Google settings are only needed to load through the bucket.
+    """
+    # REVIEW: override=True makes .env win over the shell, so a work login can't leak in.
+    load_dotenv(env_file, override=True)
+
+    def required(name: str) -> str:
+        value = os.environ.get(name)
+        if not value:
+            raise ConfigError(f"{name} is missing in .env")
+        return value
+
+    return Settings(
+        databricks_host=required("DATABRICKS_HOST"),
+        warehouse_id=required("DATABRICKS_WAREHOUSE_ID"),
+        restricted_client_id=required("RESTRICTED_CLIENT_ID"),
+        restricted_client_secret=required("RESTRICTED_CLIENT_SECRET"),
+        google_project=required("GOOGLE_CLOUD_PROJECT") if google else "",
+        bucket=required("GCS_BUCKET") if google else "",
+    )
+
+
+def check_google_login(project: str) -> None:
+    """Stop unless the Google login in CLOUDSDK_CONFIG belongs to this project."""
+    if os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
+        raise ConfigError("GOOGLE_APPLICATION_CREDENTIALS would replace this project's login")
+    folder = os.environ.get("CLOUDSDK_CONFIG")
+    if not folder:
+        raise ConfigError("CLOUDSDK_CONFIG is missing in .env")
+    login = Path(folder) / "application_default_credentials.json"
+    if not login.is_file():
+        raise ConfigError("there is no Google login in the CLOUDSDK_CONFIG folder")
+    if json.loads(login.read_text(encoding="utf-8")).get("quota_project_id") != project:
+        raise ConfigError("the Google login belongs to a project other than GOOGLE_CLOUD_PROJECT")

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+  <title id="t">LGPD Sensitive-Data Auditor</title>
+  <desc id="d">Three data layers, Bronze, Silver and Gold, with a few cells flagged for human review.</desc>
+  <rect width="1200" height="320" rx="16" fill="#0f1b2d"/>
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+    <text x="64" y="128" font-size="46" font-weight="700" fill="#f4f7fb">LGPD Sensitive-Data</text>
+    <text x="64" y="182" font-size="46" font-weight="700" fill="#f4f7fb">Auditor</text>
+    <text x="64" y="228" font-size="20" fill="#a9b8cc">Finds personal data that isn't where, or how,</text>
+    <text x="64" y="256" font-size="20" fill="#a9b8cc">the data contract says it should be.</text>
+
+    <g font-size="17" font-weight="600">
+      <text x="676" y="99" fill="#d9a06b">Bronze</text>
+      <text x="676" y="167" fill="#c3cedb">Silver</text>
+      <text x="676" y="235" fill="#e8c35a">Gold</text>
+    </g>
+    <g fill="#d9a06b" fill-opacity="0.32">
+      <rect x="764" y="72" width="56" height="44" rx="6"/><rect x="828" y="72" width="56" height="44" rx="6"/>
+      <rect x="892" y="72" width="56" height="44" rx="6"/><rect x="956" y="72" width="56" height="44" rx="6"/>
+      <rect x="1020" y="72" width="56" height="44" rx="6"/><rect x="1084" y="72" width="56" height="44" rx="6"/>
+    </g>
+    <g fill="#c3cedb" fill-opacity="0.3">
+      <rect x="764" y="140" width="56" height="44" rx="6"/><rect x="892" y="140" width="56" height="44" rx="6"/>
+      <rect x="956" y="140" width="56" height="44" rx="6"/><rect x="1084" y="140" width="56" height="44" rx="6"/>
+    </g>
+    <g fill="#e8c35a" fill-opacity="0.32">
+      <rect x="764" y="208" width="56" height="44" rx="6"/><rect x="828" y="208" width="56" height="44" rx="6"/>
+      <rect x="892" y="208" width="56" height="44" rx="6"/><rect x="1020" y="208" width="56" height="44" rx="6"/>
+      <rect x="1084" y="208" width="56" height="44" rx="6"/>
+    </g>
+    <g fill="#ff6b6b" fill-opacity="0.22" stroke="#ff6b6b" stroke-width="2.5">
+      <rect x="828" y="140" width="56" height="44" rx="6"/><rect x="1020" y="140" width="56" height="44" rx="6"/>
+      <rect x="956" y="208" width="56" height="44" rx="6"/>
+    </g>
+    <g fill="#ff9d9d" font-size="22" font-weight="700" text-anchor="middle">
+      <text x="856" y="170">!</text><text x="1048" y="170">!</text><text x="984" y="238">!</text>
+    </g>
+  </g>
+</svg>

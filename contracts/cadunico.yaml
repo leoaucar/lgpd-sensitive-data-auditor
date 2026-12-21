@@ -1,0 +1,225 @@
+# Data contract of the demo database. The data is SYNTHETIC.
+#
+# ILLUSTRATIVE ONLY, NOT LEGAL ADVICE: the purposes and legal bases are plausible examples,
+# written to test the auditor. They don't describe any real registry.
+#
+# REVIEW: each column's classification, purpose and legal basis.
+#
+# Some columns of the demo are left out on purpose, because the auditor has to notice them
+# or correctly ignore them. The spec's plan.md lists them.
+
+contract_id: cadunico_demo
+version: 1.0.0                  # only a label until Phase 2
+owner: data-steward
+platform: databricks
+cpf_check_digit_offset: 1       # the demo's CPFs are invalid on purpose; real CPFs use 0, the default
+
+layers:
+  bronze: lgpd_demo_synthetic.bronze
+  silver: lgpd_demo_synthetic.silver
+  gold: lgpd_demo_synthetic.gold
+
+tables:
+  pessoas:
+    columns:
+      id_pessoa:
+        classification: pessoal
+        purpose: Ligar a pessoa aos seus atendimentos (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      id_familia:
+        classification: pessoal
+        purpose: Ligar a pessoa à sua família (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      cpf:
+        classification: pessoal_identificador
+        contains: [cpf]
+        purpose: Identificar a pessoa no cadastro (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze]
+        protection: {bronze: [tag]}
+      nis:
+        classification: pessoal_identificador
+        purpose: Identificar a pessoa nos programas sociais (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze]
+        protection: {bronze: [tag]}
+      cpf_hash:
+        classification: pessoal_pseudonimizado
+        contains: [cpf_hash]
+        purpose: Ligar registros da mesma pessoa sem expor o CPF (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [silver]
+        protection: {silver: [tag, hmac]}
+      cpf_sha256:
+        classification: pessoal_pseudonimizado
+        contains: [cpf_hash]
+        purpose: Ligar registros com um sistema antigo (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [silver]
+        protection: {silver: [tag, hmac]}
+      data_nasc:
+        classification: quasi_identificador
+        purpose: Calcular a faixa etária (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      sexo:
+        classification: quasi_identificador
+        purpose: Planejar serviços por perfil (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      cep:
+        classification: quasi_identificador
+        purpose: Planejar serviços por território (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      raca_cor:
+        classification: sensivel
+        purpose: Monitorar equidade no atendimento (ilustrativo)
+        legal_basis: LGPD-art11-II-b
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag, mask]}
+      deficiencia:              # treated as health data: an interpretation, see plan.md
+        classification: sensivel
+        purpose: Planejar serviços acessíveis (ilustrativo)
+        legal_basis: LGPD-art11-II-b
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag, mask]}
+      is_synthetic:
+        classification: nao_pessoal
+        purpose: Marcar o dado como sintético
+        legal_basis: nao_aplicavel
+        allowed_layers: [bronze, silver]
+      _source_file:
+        classification: nao_pessoal
+        purpose: Rastrear o arquivo de origem
+        legal_basis: nao_aplicavel
+        allowed_layers: [bronze]
+
+  familias:
+    columns:
+      id_familia:
+        classification: pessoal
+        purpose: Identificar a família no cadastro (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      renda_per_capita:
+        classification: pessoal
+        purpose: Verificar critérios de elegibilidade (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      telefone_contato:
+        classification: pessoal
+        contains: [phone]
+        purpose: Avisar a família sobre atendimentos (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [silver]
+        protection: {silver: [tag, mask]}
+      is_synthetic:
+        classification: nao_pessoal
+        purpose: Marcar o dado como sintético
+        legal_basis: nao_aplicavel
+        allowed_layers: [bronze, silver]
+      _source_file:
+        classification: nao_pessoal
+        purpose: Rastrear o arquivo de origem
+        legal_basis: nao_aplicavel
+        allowed_layers: [bronze]
+
+  atendimentos:
+    columns:
+      id_atendimento:
+        classification: pessoal
+        purpose: Identificar o atendimento (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      id_pessoa:
+        classification: pessoal
+        purpose: Ligar o atendimento à pessoa (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      data_atendimento:
+        classification: pessoal
+        purpose: Acompanhar o histórico de atendimentos (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag]}
+      obs:                      # free text can mention health, so it is treated as sensitive
+        classification: sensivel
+        purpose: Registrar o contexto do atendimento (ilustrativo)
+        legal_basis: LGPD-art11-II-b
+        allowed_layers: [bronze, silver]
+        protection: {bronze: [tag], silver: [tag, mask]}
+      is_synthetic:
+        classification: nao_pessoal
+        purpose: Marcar o dado como sintético
+        legal_basis: nao_aplicavel
+        allowed_layers: [bronze, silver]
+      _source_file:
+        classification: nao_pessoal
+        purpose: Rastrear o arquivo de origem
+        legal_basis: nao_aplicavel
+        allowed_layers: [bronze]
+
+  resumo_faixa_etaria:
+    gold_rule: {min_group_size: 10, count_column: qtd_pessoas}
+    columns:
+      faixa_etaria:
+        classification: quasi_identificador
+        purpose: Mostrar a distribuição por idade (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [gold]
+      sexo:
+        classification: quasi_identificador
+        purpose: Mostrar a distribuição por sexo (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [gold]
+      qtd_pessoas:
+        classification: nao_pessoal
+        purpose: Contar as pessoas de cada grupo
+        legal_basis: nao_aplicavel
+        allowed_layers: [gold]
+      is_synthetic:
+        classification: nao_pessoal
+        purpose: Marcar o dado como sintético
+        legal_basis: nao_aplicavel
+        allowed_layers: [gold]
+
+  perfil_territorial:
+    gold_rule: {min_group_size: 10, count_column: qtd_pessoas}
+    columns:
+      data_nasc:
+        classification: quasi_identificador
+        purpose: Mostrar o perfil etário do território (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [gold]
+      cep:
+        classification: quasi_identificador
+        purpose: Mostrar a distribuição por território (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [gold]
+      sexo:
+        classification: quasi_identificador
+        purpose: Mostrar a distribuição por sexo (ilustrativo)
+        legal_basis: LGPD-art7-III
+        allowed_layers: [gold]
+      qtd_pessoas:
+        classification: nao_pessoal
+        purpose: Contar as pessoas de cada grupo
+        legal_basis: nao_aplicavel
+        allowed_layers: [gold]
+      is_synthetic:
+        classification: nao_pessoal
+        purpose: Marcar o dado como sintético
+        legal_basis: nao_aplicavel
+        allowed_layers: [gold]

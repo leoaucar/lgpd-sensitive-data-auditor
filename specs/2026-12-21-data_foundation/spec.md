@@ -1,8 +1,8 @@
 # Spec: Data foundation
 
-- **Status:** approved
+- **Status:** done
 - **Created:** 2026-12-21
-- **Day:** 1, tasks T0–T3
+- **Day:** 1, tasks T0–T3 and T3b
 - **Depends on:** nothing
 - **Next spec:** `2026-12-21-deterministic_audit`
 
@@ -80,16 +80,17 @@ From an empty workspace, build a labelled synthetic lakehouse (Bronze, Silver, G
 ### Project
 - **R14. Portable core.** Code outside the adapters doesn't depend on Databricks or Google Cloud, except the uploader, whose only job is moving files between them.
 - **R15. CI on every pull request.** It checks style, types, unit tests, contracts, the import rule, the synthetic-data rules and secrets. A failed check blocks the merge.
+- **R16. Documented.** A README presents the project. A guide explains the architecture and every script, class and function, so that the owner can study and review them. Added by the owner during T3.
 
 ## Acceptance
 
 `validation.md` will hold one check per requirement. The spec is done when:
 
-- [ ] An empty workspace becomes a filled Gold layer by following the documented steps.
-- [ ] Running those steps again changes no row counts and removes no tags or masks.
-- [ ] The restricted identity is refused on Bronze, Silver and the vault, while the owner can read them.
-- [ ] A test proves that no generated CPF or NIS is officially valid.
-- [ ] Every planted case is really present in the data.
+- [x] An empty workspace becomes a filled Gold layer by following the documented steps.
+- [x] Running those steps again changes no row counts and removes no tags or masks.
+- [x] The restricted identity is refused on Bronze, Silver and the vault, while the owner can read them.
+- [x] A test proves that no generated CPF or NIS is officially valid.
+- [x] Every planted case is really present in the data.
 
 ## Risks
 

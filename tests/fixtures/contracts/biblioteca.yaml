@@ -1,0 +1,24 @@
+# Test fixture: an invented library database on another platform, with other layer names.
+# Illustrative only, not legal advice.
+contract_id: biblioteca_teste
+version: 0.1.0
+owner: test-owner
+platform: postgres
+layers:
+  entrada: biblioteca.entrada
+  publicado: biblioteca.publicado
+tables:
+  leitores:
+    columns:
+      cpf:
+        classification: pessoal_identificador
+        contains: [cpf]
+        purpose: Identificar o leitor (ilustrativo)
+        legal_basis: LGPD-art7-V
+        allowed_layers: [entrada]
+      bairro:
+        classification: quasi_identificador
+        purpose: Planejar novas unidades (ilustrativo)
+        legal_basis: LGPD-art7-IX
+        allowed_layers: [entrada, publicado]
+        protection: {publicado: [tag]}

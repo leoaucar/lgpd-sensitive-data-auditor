@@ -18,17 +18,18 @@ One catalog, `lgpd_demo_synthetic`, with five schemas: `bronze`, `silver`, `gold
 ```
 src/auditor/
   core/       models.py  contract.py  ports.py  br_numbers.py
-  adapters/databricks/  sql_runner.py
+  adapters/databricks/  sql_runner.py  lakehouse.py
   datagen/    generate.py  templates.py
   ingest/     upload.py
   config.py   cli.py
-sql/          setup/  bronze/  silver/  gold/
+sql/          setup/  bronze/  vault/  silver/  gold/
 contracts/    cadunico.yaml
 eval/         ground_truth.yaml
 scripts/      platform_check.py
 tests/        unit/  integration/  fixtures/contracts/
+docs/         architecture.md  code-guide.md  assets/
 .github/workflows/ci.yml
-DATA_NOTICE.md
+DATA_NOTICE.md  README.md
 ```
 
 `br_numbers.py` holds the CPF and NIS check-digit rules. The generator and, in the next spec, the detector both use it.
@@ -63,7 +64,7 @@ DATA_NOTICE.md
 The Gemini check doesn't block Day 1.
 
 ### Signing in (R10)
-- **Owner:** browser login through `databricks-sdk`, so there is no token to store and no CLI to install. Alternative: a personal access token. Trade-off: a login window opens now and then.
+- **Owner:** browser login through `databricks-sdk`, so there is no token to manage and no CLI to install. The SDK caches the login in the user's home folder, outside the repo. Alternative: a personal access token. Trade-off: a login window opens now and then.
 - **Restricted identity:** its OAuth secret goes in `.env`, which only the owner writes.
 - **Google Cloud:** the login for this project lives in its own folder, named by `CLOUDSDK_CONFIG` in `.env`, so it never touches the owner's other Google credentials. `config.py` loads `.env` before any Google library starts, and stops if the login's project isn't `GOOGLE_CLOUD_PROJECT`.
 - **Settings in `.env`:** `DATABRICKS_HOST`, `DATABRICKS_WAREHOUSE_ID`, `GOOGLE_CLOUD_PROJECT`, `GCS_BUCKET`, `CLOUDSDK_CONFIG`. T0 adds the restricted identity's credentials.
@@ -78,7 +79,7 @@ The Gemini check doesn't block Day 1.
 - **Free text** comes from sentences in `templates.py`. No names, emails or addresses.
 
 ### Repeatable output (R2)
-One `random.Random(seed)` and one seeded Faker instance are passed to every function. Nothing uses the clock: ages are computed from a fixed reference date. Files use UTF-8 and `\n` line endings on every system, so hashes match between Windows and CI.
+One `random.Random(seed)` is passed to every function. Nothing uses the clock: ages are computed from a fixed reference date. Files use UTF-8 and `\n` line endings on every system, so hashes match between Windows and CI.
 
 ### Bronze (R7)
 `COPY INTO` skips files it has already loaded, even if their content changed. The file name therefore includes seed and size: `synthetic_pessoas_s42_n10000.csv`. Loading a second size would mix both datasets, so `load` stops and asks for `reset` if Bronze already holds another one.
@@ -175,11 +176,19 @@ tables:
 ### Core interfaces
 `ports.py` defines `MetadataSource`, `Profiler`, `ProtectionChecker` and `FindingSink`. Only the definitions belong to this spec. The Databricks versions come in the next one.
 
+### SQL files (R7, R8, R9)
+Each table has a `.create.sql`, run once with its tags and masks, and a `.load.sql`, run on every load. If tagging a new table fails, the table is dropped while still empty, so the next load can't mistake it for a finished one.
+
+### Documentation (R16)
+Markdown in `docs/`, next to the code. A test fails if a class or function is missing from the code guide.
+- **Alternative:** a site generated from docstrings, such as MkDocs. Less to write by hand, but it explains what each function does and not why.
+- **Trade-off:** the test proves that every name is covered, not that its explanation is still right.
+
 ## CI (R15)
 
 One workflow with separate jobs, which run at the same time: `ruff`, `mypy`, `pytest` (unit), and `gitleaks`. The unit tests include the contract check, the import rule and the synthetic-data rules. CI has no credentials, so integration tests run from the owner's machine and their results go in `validation.md`.
 
-**Import rule (R14):** a test reads each file's imports and fails if `databricks` or `google.cloud` appears outside `adapters/`. The one exception is `ingest/upload.py`.
+**Import rule (R14):** a test reads each file's imports and fails if `databricks` or `google.cloud` appears outside `adapters/`. It scans `src/` and `scripts/`. There are two exceptions: `ingest/upload.py`, and `scripts/platform_check.py`, a standalone script that the package never imports.
 
 ## Risks
 

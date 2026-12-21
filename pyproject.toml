@@ -1,0 +1,50 @@
+[project]
+name = "lgpd-sensitive-data-auditor"
+version = "0.1.0"
+description = "Audits a lakehouse with synthetic data against a data contract and the LGPD."
+requires-python = "==3.12.*"
+dependencies = [
+    "databricks-sdk>=0.179.0",
+    "google-cloud-storage>=3.18.2",
+    "pydantic>=2.12",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+auditor = "auditor.cli:main"
+
+[dependency-groups]
+dev = ["mypy>=1.18", "pytest>=8.4", "ruff>=0.14", "types-pyyaml>=6.0"]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "auditor"
+
+[tool.pytest.ini_options]
+# Integration tests need Databricks, so they only run when named explicitly.
+testpaths = ["tests/unit"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E, F: errors. I: import order. B: likely bugs. UP: modern syntax. BLE: broad excepts.
+select = ["E", "F", "I", "B", "UP", "BLE"]
+
+[tool.ruff.format]
+# Code samples in the specs keep the layout the owner approved.
+exclude = ["*.md"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "google.cloud.*"
+ignore_missing_imports = true
