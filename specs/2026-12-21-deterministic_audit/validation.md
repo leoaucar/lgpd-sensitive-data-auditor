@@ -27,10 +27,10 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V16 | R13 | A second `audit` leaves the same number of rows in the queue | Integration | pass, 2026-12-21 |
 | V17 | R14 | A status, name and note set by hand are unchanged after a rerun | Integration | pass, 2026-12-21 |
 | V18 | R15 | A test view that always fails is recorded as "not checked", the other tables are measured, and the run ends as `completed_with_gaps` | Integration | pass, 2026-12-21 |
-| V19 | R16 | After `reset`, `uv run auditor day1` fills the queue with no Gemini settings present | Manual | partly run, 2026-12-21: `day1` ran in 82 seconds and filled the queue with no Gemini settings, but over an existing workspace. Still to run after `reset` |
+| V19 | R16 | After `reset`, `uv run auditor day1` fills the queue with no Gemini settings present | Manual | pass, 2026-12-21: 95 seconds after `reset`, with 7 new findings and no Gemini settings |
 | V20 | R17 | On a made-up set of findings, precision, recall, misses and false alarms are computed correctly | Unit | pass, 2026-12-21 |
 | V21 | R17 | `eval/reports/day1.md` is saved and lists every planted case and decoy | Manual | pass, 2026-12-21 |
-| V22 | R18 | The README has all five parts, and its commands work when copied as written | Manual | partly run, 2026-12-21: all five parts are there, and `day1` works through the bucket. Still to copy the commands from a fresh start, with `--source local` |
+| V22 | R18 | The README has all five parts, and its commands work when copied as written | Manual | pass, 2026-12-21. The commands that need no account ran in a fresh clone. `reset` and `day1 --source local` ran from the working folder, because `.env` is never copied. In the clone, `day1` stops and names the missing setting |
 
 V18 creates its own test view and drops it afterwards, even if the test fails.
 
@@ -56,7 +56,7 @@ Predicted: precision 7/7, recall 7/8. Real, 2026-12-21 at 10,000 people: precisi
 
 | Criterion | Checks | Result |
 |---|---|---|
-| The command fills the review queue from an empty workspace | V19 | not run from empty. See V19 |
+| The command fills the review queue from an empty workspace | V19 | pass, 2026-12-21 |
 | P1–P7 are found, and D1–D3 are not flagged | Table above | pass, 2026-12-21 |
 | P8 appears in the report as a miss | V21 | pass, 2026-12-21 |
 | A second run gives the same number of findings, and a status set by hand survives | V16, V17 | pass, 2026-12-21 |
