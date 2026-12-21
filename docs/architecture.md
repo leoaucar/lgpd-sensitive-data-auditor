@@ -32,7 +32,7 @@ flowchart LR
   T -.-> SC
 ```
 
-Solid arrows exist today. Dotted ones belong to the next spec, `deterministic_audit`.
+The left box exists today. The right box is the next spec, `deterministic_audit`.
 
 ## The layers
 
