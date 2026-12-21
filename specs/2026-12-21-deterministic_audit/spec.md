@@ -1,6 +1,6 @@
 # Spec: Deterministic audit
 
-- **Status:** implementing
+- **Status:** done
 - **Created:** 2026-12-21
 - **Day:** 1, tasks T4–T6
 - **Depends on:** `2026-12-21-data_foundation`
@@ -70,12 +70,12 @@ One command compares the Silver and Gold layers with the contract and fills a re
 
 `validation.md` will hold one check per requirement. The spec is done when:
 
-- [ ] The command fills the review queue from an empty workspace.
-- [ ] P1–P7 are found, and D1–D3 are not flagged.
-- [ ] P8 appears in the report as a miss.
-- [ ] A second run gives the same number of findings, and a status I set by hand survives.
-- [ ] A search for every generated CPF finds none in the profiles, findings, logs or report.
-- [ ] A table made to fail on purpose is recorded as "not checked".
+- [x] The command fills the review queue from an empty workspace.
+- [x] P1–P7 are found, and D1–D3 are not flagged.
+- [x] P8 appears in the report as a miss.
+- [x] A second run gives the same number of findings, and a status I set by hand survives.
+- [x] A search for every generated CPF finds none in the profiles, findings, logs or report.
+- [x] A table made to fail on purpose is recorded as "not checked".
 
 **Expected result:** precision 7/7 and recall 7/8. This is a prediction to test, not a target to tune towards.
 

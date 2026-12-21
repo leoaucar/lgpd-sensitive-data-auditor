@@ -57,7 +57,7 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 ## Closing the spec
 
 - [x] Run every check in `validation.md` at full size and record the real results.
-- [ ] Owner accepts, and the status becomes `done`.
+- [x] Owner accepts, and the status becomes `done`.
 
 ## If Day 1 runs long
 
