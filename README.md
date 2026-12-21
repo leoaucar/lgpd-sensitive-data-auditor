@@ -21,8 +21,8 @@ This project compares a Databricks lakehouse with its **data contract** and Braz
 | Part | What it adds | |
 |---|---|---|
 | **Data foundation** | Synthetic lakehouse, data contract, access rules, CI | ✅ Built |
-| **Deterministic audit** | Measurements, rules, review queue and a measured score | 🔜 Next |
-| **AI agent** | Written explanations and proposed fixes, with read-only access | Planned |
+| **Deterministic audit** | Measurements, rules, review queue and a measured score | ✅ Built |
+| **AI agent** | Written explanations and proposed fixes, with read-only access | 🔜 Next |
 
 ## How it works
 
@@ -31,13 +31,13 @@ flowchart LR
   G["Synthetic<br/>generator"] --> B["Cloud Storage"] --> BR["🥉 Bronze"]
   BR --> S["🥈 Silver"] --> GO["🥇 Gold"]
   BR --> V["🔒 Vault"]
-  S -.-> A["Auditor"]
-  GO -.-> A
-  K["📜 Data contract"] -.-> A
-  A -.-> Q["Review queue"] -.-> H["👤 Human decision"]
+  S --> A["Auditor"]
+  GO --> A
+  K["📜 Data contract"] --> A
+  A --> Q["Review queue"] --> H["👤 Human decision"]
 ```
 
-Dotted arrows are the next part to be built.
+The auditor counts inside Databricks and never brings a value out. Rules then compare the counts with the contract. No AI is involved so far.
 
 ## Can it be trusted? Eight traps and three decoys
 
@@ -55,15 +55,26 @@ An auditor can only be graded if the right answers are known. The demo data has 
 | P8 | Health codes in a column called `cod_ref` | `undeclared` |
 | D1–D3 | A keyed hash, random 11-digit numbers, codes that only look medical | none |
 
-P8 is there to be missed at first: no simple rule can see it, and the report will say so.
+### Result, with rules only
+
+| | |
+|---|---|
+| **Precision** | 7 of 7 findings were correct |
+| **Recall** | 7 of 8 planted problems were found |
+| **False alarms** | None, not even on the decoys |
+
+The miss is P8, as predicted before the code was written: no simple rule can tell a health code from a unit code that looks the same. The [full report](eval/reports/day1.md) lists every case, with its evidence.
+
+**This is a small demo, and the problems were planted by the people who wrote the auditor.** The score shows that the method works, not how accurate it would be on real data.
 
 ## Safety by design
 
-- **Limits come from the platform, not from good intentions.** The identity for the AI agent is refused on Bronze, Silver and the vault, and this is tested on the real workspace.
+- **Limits come from the platform, not from good intentions.** The identity for the AI agent can read the review queue and the measurements, but is refused on Bronze, Silver, the vault and every other Gold table, and this is tested on the real workspace.
 - **CPFs become keyed tokens (HMAC).** The key lives in a secret scope and is only used inside SQL.
 - **Errors can't leak data.** A database error can quote the value that caused it, so only the error class is kept.
 - **Measurements can't leak data either.** Their model has no field for a raw value.
-- **Human fixes survive.** Reloading keeps the tags and masks that people have added.
+- **Human work survives.** Reloading keeps the tags and masks that people have added, and a new audit never changes their decisions.
+- **"Not checked" is never "clean".** If a table can't be measured, the report says so.
 - **No invented number belongs to a real person.** Every 11-digit number is checked, not only the CPFs.
 
 ## Try it
@@ -88,10 +99,17 @@ RESTRICTED_CLIENT_SECRET=
 ```
 
 ```bash
-uv run auditor load --source local
+uv run auditor day1 --source local
 ```
 
-This builds every layer and prints the row counts. It opens a browser to sign in. `uv run auditor reset` removes the tables again.
+This generates the data, builds every layer, audits it and writes the report, in about two minutes. It opens a browser to sign in. The findings are in the table `gold.review_queue`.
+
+| Command | What it does |
+|---|---|
+| `uv run auditor load --source local` | Builds every layer from the generated files |
+| `uv run auditor audit` | Measures Silver and Gold, and fills the review queue |
+| `uv run auditor evaluate` | Scores the latest audit and writes `eval/reports/day1.md` |
+| `uv run auditor reset` | Removes the tables again, including the queue and its decisions |
 
 <details>
 <summary>Loading through Google Cloud Storage</summary>
@@ -104,9 +122,17 @@ GCS_BUCKET=
 CLOUDSDK_CONFIG=
 ```
 
-Then run `uv run auditor load`.
+Then run `uv run auditor day1`.
 
 </details>
+
+## Limitations
+
+- **It finds what it has a detector for:** CPFs, phones, plain hashes of CPFs and small groups. Other undeclared columns are listed in the report for a person to check.
+- **A few CPFs can go unnoticed.** One random number in 100 looks like a CPF, so a column needs several before it is reported.
+- **The measurements run with the owner's login,** because they must see through the masks. A separate identity that can only read would be safer.
+- **It runs by hand.** Nothing is scheduled yet.
+- **The legal part is illustrative.** Art. 13, paragraph 4 of the LGPD defines pseudonymization for public health studies, and is used here by analogy.
 
 ## Built with
 

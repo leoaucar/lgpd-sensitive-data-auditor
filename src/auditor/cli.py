@@ -12,16 +12,35 @@ from auditor.adapters.databricks.lakehouse import SCHEMAS, VOLUME, Lakehouse, Wr
 from auditor.adapters.databricks.metadata import DatabricksMetadata
 from auditor.adapters.databricks.profiler import DatabricksProfiler
 from auditor.adapters.databricks.protection import DatabricksProtection
-from auditor.adapters.databricks.sink import AuditLog
+from auditor.adapters.databricks.sink import (
+    AuditLog,
+    NoFinishedRun,
+    ReviewQueue,
+    read_latest_run,
+)
 from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner, owner_client
 from auditor.config import CATALOG, ROOT, ConfigError, check_google_login, load_settings
 from auditor.core.contract import Contract, ContractError, load_contracts
-from auditor.core.models import ColumnInfo, ColumnProtection, TableProfile, TableRef
-from auditor.core.rules import AUDITED_LAYERS
+from auditor.core.evaluation import GROUND_TRUTH, load_ground_truth, render_report
+from auditor.core.models import (
+    ColumnInfo,
+    ColumnProtection,
+    Finding,
+    TableProfile,
+    TableRef,
+    UpsertResult,
+)
+from auditor.core.rules import AUDITED_LAYERS, evaluate, load_articles
 from auditor.datagen.generate import COLUMNS, file_name, generate, write_csv
 from auditor.ingest import upload
 
 REVIEW_QUEUE = TableRef(schema_name=f"{CATALOG}.gold", table="review_queue")
+CONTRACTS = ROOT / "contracts"
+REPORT = ROOT / "eval" / "reports" / "day1.md"
+
+
+class NothingToAudit(Exception):
+    """The audited layers have no tables, which would make every declared column look missing."""
 
 
 @dataclass(frozen=True)
@@ -35,6 +54,15 @@ class Measurements:
     errors: dict[TableRef, str | None]
 
 
+@dataclass(frozen=True)
+class AuditResult:
+    """What one audit did: each table's error, if any, and the findings it saved."""
+
+    errors: dict[TableRef, str | None]
+    findings: list[Finding]
+    saved: UpsertResult
+
+
 def main() -> None:
     """Read the command line and run one command."""
     parser = argparse.ArgumentParser(prog="auditor", description="LGPD Sensitive-Data Auditor")
@@ -46,27 +74,42 @@ def main() -> None:
     dataset.add_argument("--folder", type=Path, default=Path("data"))
 
     commands.add_parser("generate", parents=[dataset], help="write the synthetic CSV files")
-    load_parser = commands.add_parser("load", parents=[dataset], help="fill every layer")
-    load_parser.add_argument("--source", choices=["bucket", "local"], default="bucket")
-    commands.add_parser("audit", help="measure every column of Silver and Gold")
+    source = argparse.ArgumentParser(add_help=False)
+    source.add_argument("--source", choices=["bucket", "local"], default="bucket")
+    commands.add_parser("load", parents=[dataset, source], help="fill every layer")
+    commands.add_parser("audit", help="measure Silver and Gold, and fill the review queue")
+    commands.add_parser("evaluate", help="score the latest audit and write the report")
+    commands.add_parser(
+        "day1", parents=[dataset, source], help="generate, load, audit and evaluate"
+    )
     commands.add_parser("reset", help="drop the demo schemas")
 
     args = parser.parse_args()
     try:
-        if args.command == "generate":
+        if args.command == "reset":
+            reset()
+        # `day1` is the other four commands, in order.
+        if args.command in ("generate", "day1"):
             if args.people < 1:
                 parser.error("--people must be at least 1")
             write_dataset(args.seed, args.people, args.folder)
-        elif args.command == "load":
+        if args.command in ("load", "day1"):
             counts = load(args.seed, args.people, args.folder, args.source)
             for table, rows in counts.items():
                 print(f"{table}: {rows} rows")
-        elif args.command == "audit":
-            for audited, error in audit().items():
-                print(f"{audited.full_name}: {f'NOT CHECKED, {error}' if error else 'checked'}")
-        else:
-            reset()
-    except (ConfigError, ContractError, QueryFailed, WrongDataset, FileNotFoundError) as error:
+        if args.command in ("audit", "day1"):
+            print_audit(audit())
+        if args.command in ("evaluate", "day1"):
+            write_report()
+    except (
+        ConfigError,
+        ContractError,
+        NoFinishedRun,
+        NothingToAudit,
+        QueryFailed,
+        WrongDataset,
+        FileNotFoundError,
+    ) as error:
         sys.exit(f"Stopped. {error}")
 
 
@@ -102,9 +145,10 @@ def load(seed: int, people: int, folder: Path, source: str) -> dict[str, int]:
     return lakehouse.build(names)
 
 
-def audit() -> dict[TableRef, str | None]:
-    """Measure the audited layers and save the results. Returns each table's error, if any."""
-    contracts = load_contracts(ROOT / "contracts")
+def audit() -> AuditResult:
+    """Measure the audited layers, compare them with the contracts and fill the review queue."""
+    contracts = load_contracts(CONTRACTS)
+    articles = load_articles(ROOT / "policy" / "rule_article_map.yaml")
     settings = load_settings(google=False)
     client = owner_client(settings)
     runner = SqlRunner(client, settings.warehouse_id)
@@ -114,14 +158,50 @@ def audit() -> dict[TableRef, str | None]:
     log = AuditLog(runner, run_id)
     log.start(git_sha(), "rules_only")
     errors: dict[TableRef, str | None] = {}
+    findings: list[Finding] = []
     for contract in contracts.values():
         found = measure(runner, contract, run_id)
         log.save_inventory(found.columns, found.protections)
         log.save_profiles(list(found.profiles.values()))
         log.save_coverage(found.errors)
         errors |= found.errors
+        findings += evaluate(
+            contract, found.columns, found.protections, found.profiles, articles, run_id
+        )
+    # REVIEW: the evidence is saved first and the queue last, in one step. If the run stops
+    # before this line, the queue is unchanged and the run stays marked as `running`.
+    saved = ReviewQueue(runner).upsert(findings, run_id)
     log.finish("completed_with_gaps" if any(errors.values()) else "completed")
-    return errors
+    return AuditResult(errors, findings, saved)
+
+
+def print_audit(result: AuditResult) -> None:
+    """Show which tables were checked and what was found."""
+    for table, error in result.errors.items():
+        print(f"{table.full_name}: {f'NOT CHECKED, {error}' if error else 'checked'}")
+    for finding in result.findings:
+        print(f"{finding.finding_type}: {finding.table.full_name}.{finding.column}")
+    print(f"Review queue: {result.saved.inserted} new, {result.saved.updated} seen before")
+
+
+def write_report() -> None:
+    """Score the latest run against the planted cases, and save the report."""
+    settings = load_settings(google=False)
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    report = build_report(SqlRunner(owner_client(settings), settings.warehouse_id))
+    REPORT.write_text(report, encoding="utf-8", newline="\n")
+    for line in report.splitlines():
+        if line.startswith(("- **Precision", "- **Recall")):
+            print(line.removeprefix("- ").replace("*", ""))
+    print(f"Report: {REPORT.relative_to(ROOT).as_posix()}")
+
+
+def build_report(runner: SqlRunner) -> str:
+    """Write the report of the latest run as text."""
+    truth = load_ground_truth(ROOT / GROUND_TRUTH)
+    return render_report(
+        truth, load_contracts(CONTRACTS)[truth.contract_id], read_latest_run(runner)
+    )
 
 
 def measure(runner: SqlRunner, contract: Contract, run_id: str) -> Measurements:
@@ -134,6 +214,8 @@ def measure(runner: SqlRunner, contract: Contract, run_id: str) -> Measurements:
         if column.table != REVIEW_QUEUE
     ]
     tables = list(dict.fromkeys(column.table for column in columns))
+    if not tables:
+        raise NothingToAudit("There are no tables to audit. Run `auditor load` first.")
     with ThreadPoolExecutor(max_workers=4) as pool:
         protection = DatabricksProtection(runner)
         protections = dict(zip(tables, pool.map(protection.get_protection, tables), strict=True))

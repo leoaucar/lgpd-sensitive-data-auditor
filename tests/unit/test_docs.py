@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE = (ROOT / "docs" / "code-guide.md").read_text(encoding="utf-8")
 PAGES = ["README.md", "DATA_NOTICE.md", "docs/architecture.md", "docs/code-guide.md"]
+PAGES += ["docs/learning/day1.md"]
 
 
 def defined_names(path: Path) -> set[str]:

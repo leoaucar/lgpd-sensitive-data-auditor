@@ -1,9 +1,42 @@
-"""Saves what a run did and measured to the `audit` tables."""
+"""Saves what a run measured and found, and reads it back for the evaluation."""
 
 import json
 
 from auditor.adapters.databricks.sql_runner import SqlRunner
-from auditor.core.models import ColumnInfo, ColumnProtection, TableProfile, TableRef
+from auditor.core.evaluation import RunRecord
+from auditor.core.models import (
+    ColumnInfo,
+    ColumnProtection,
+    Finding,
+    TableProfile,
+    TableRef,
+    UpsertResult,
+)
+
+KEY = ["contract_id", "table_name", "column_name", "finding_type"]
+EVIDENCE = ["contract_ref", "article_id", "profile_id", "inventory_run_id", "summary"]
+
+# REVIEW: a rerun finds the same problem by its key and refreshes only the evidence. The human
+# columns are not in the UPDATE, and there is no DELETE, so a decision can't be lost. It is one
+# statement, so it either saves every finding or changes nothing.
+MERGE = f"""
+MERGE INTO gold.review_queue AS queue
+USING (
+  SELECT row.* FROM (SELECT explode(from_json(
+    :rows, 'ARRAY<STRUCT<{", ".join(f"{name} STRING" for name in KEY + EVIDENCE)}>>'
+  )) AS row)
+) AS found
+ON {" AND ".join(f"queue.{name} = found.{name}" for name in KEY)}
+WHEN MATCHED THEN UPDATE SET
+  {", ".join(f"queue.{name} = found.{name}" for name in EVIDENCE)}, queue.last_seen_run = :run_id
+WHEN NOT MATCHED THEN INSERT
+  ({", ".join(KEY + EVIDENCE)}, first_seen_run, last_seen_run, status)
+  VALUES ({", ".join(f"found.{name}" for name in KEY + EVIDENCE)}, :run_id, :run_id, 'pending')
+"""
+
+
+class NoFinishedRun(Exception):
+    """There is no complete run to evaluate."""
 
 
 class AuditLog:
@@ -88,3 +121,85 @@ class AuditLog:
             run_id=self._run_id,
             rows=json.dumps(rows, ensure_ascii=False),
         )
+
+
+class ReviewQueue:
+    """The findings waiting for a person."""
+
+    def __init__(self, runner: SqlRunner) -> None:
+        self._runner = runner
+
+    def upsert(self, findings: list[Finding], run_id: str) -> UpsertResult:
+        """Add new findings and refresh existing ones, keeping human decisions."""
+        rows = [
+            {
+                **finding.model_dump(mode="json", exclude={"table", "column"}),
+                "table_name": finding.table.full_name,
+                "column_name": finding.column,
+            }
+            for finding in findings
+        ]
+        result = self._runner.run(
+            MERGE,
+            "save the review queue",
+            rows=json.dumps(rows, ensure_ascii=False),
+            run_id=run_id,
+        )
+        _affected, updated, _deleted, inserted = map(int, result[0])
+        return UpsertResult(inserted=inserted, updated=updated)
+
+
+def read_latest_run(runner: SqlRunner) -> RunRecord:
+    """Read what the latest run saved, or refuse if it stopped halfway."""
+    runs = runner.run(
+        "SELECT run_id, status, git_sha, date_format(started_at, 'yyyy-MM-dd HH:mm') "
+        "FROM audit.runs ORDER BY audit.runs.started_at DESC LIMIT 1",
+        "find the latest run",
+    )
+    if not runs or runs[0][1] == "running":
+        raise NoFinishedRun("The latest run didn't finish. Run `auditor audit` first.")
+    run_id, status, git_sha, started_at = runs[0]
+    findings = runner.run(
+        f"SELECT {', '.join(KEY + EVIDENCE)} FROM gold.review_queue "
+        "WHERE last_seen_run = :run_id ORDER BY table_name, column_name, finding_type",
+        "read the findings",
+        run_id=run_id,
+    )
+    columns = runner.run(
+        "SELECT table_name, column_name, data_type FROM audit.column_inventory "
+        "WHERE run_id = :run_id ORDER BY table_name, column_name",
+        "read the inventory",
+        run_id=run_id,
+    )
+    not_checked = runner.run(
+        "SELECT table_name, error_class FROM audit.table_coverage "
+        "WHERE run_id = :run_id AND NOT checked ORDER BY table_name",
+        "read the coverage",
+        run_id=run_id,
+    )
+    return RunRecord(
+        run_id=run_id,
+        status=status,
+        git_sha=git_sha,
+        started_at=f"{started_at} UTC",
+        findings=[_finding(row) for row in findings],
+        columns=[
+            ColumnInfo(table=_table_ref(table), name=name, data_type=data_type)
+            for table, name, data_type in columns
+        ],
+        not_checked={table: error for table, error in not_checked},
+    )
+
+
+def _finding(row: list[str]) -> Finding:
+    """Turn a row of the queue back into a finding."""
+    fields: dict[str, object] = dict(zip(KEY + EVIDENCE, row, strict=True))
+    fields["table"] = _table_ref(str(fields.pop("table_name")))
+    fields["column"] = fields.pop("column_name")
+    return Finding.model_validate(fields)
+
+
+def _table_ref(full_name: str) -> TableRef:
+    """Split a full name back into schema and table."""
+    schema, _, table = full_name.rpartition(".")
+    return TableRef(schema_name=schema, table=table)

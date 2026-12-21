@@ -37,3 +37,27 @@ CREATE TABLE IF NOT EXISTS audit.table_coverage (
   error_class STRING
 )
 COMMENT 'SYNTHETIC DATA ONLY. Which tables were measured. One that was not is never "clean".';
+
+-- REVIEW: the last three columns belong to people. The auditor writes them once, as 'pending',
+-- and never again.
+CREATE TABLE IF NOT EXISTS gold.review_queue (
+  contract_id STRING,
+  table_name STRING,
+  column_name STRING,
+  finding_type STRING,
+  contract_ref STRING,
+  article_id STRING,
+  profile_id STRING,
+  inventory_run_id STRING,
+  summary STRING,
+  first_seen_run STRING,
+  last_seen_run STRING,
+  status STRING,
+  decided_by STRING,
+  decision_note STRING
+)
+COMMENT 'SYNTHETIC DATA ONLY. One row per problem, waiting for a human decision.';
+
+-- The restricted identity can read the queue, and nothing else in Gold.
+GRANT USE SCHEMA ON SCHEMA gold TO `{{restricted_id}}`;
+GRANT SELECT ON TABLE gold.review_queue TO `{{restricted_id}}`;

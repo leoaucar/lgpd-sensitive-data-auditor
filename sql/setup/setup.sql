@@ -15,8 +15,9 @@ RETURNS STRING
 COMMENT 'Shows the value to the owner and *** to everyone else.'
 RETURN CASE WHEN session_user() = '{{owner_login}}' THEN value ELSE '***' END;
 
--- REVIEW: the restricted identity can read audit and nothing else. Access is refused unless it
--- is granted, so Bronze, Silver, Gold and the vault need no statement here.
+-- REVIEW: the restricted identity can read audit here, and the review queue in audit/tables.sql.
+-- Access is refused unless it is granted, so Bronze, Silver, the vault and the other Gold tables
+-- need no statement.
 GRANT USE CATALOG ON CATALOG lgpd_demo_synthetic TO `{{restricted_id}}`;
 GRANT USE SCHEMA ON SCHEMA audit TO `{{restricted_id}}`;
 GRANT SELECT ON SCHEMA audit TO `{{restricted_id}}`;

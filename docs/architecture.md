@@ -14,7 +14,7 @@ An auditor can only be judged on data whose problems are already known. So this 
 
 ```mermaid
 flowchart LR
-  subgraph built["Built: data foundation"]
+  subgraph built["The demo lakehouse"]
     G["generate<br/>seed + size"] --> C["CSV files"] --> B["Cloud Storage<br/>bucket"] --> V["Databricks<br/>Volume"]
     V --> BR["Bronze<br/>as received"]
     BR --> S["Silver<br/>tokens + masks"] --> GO["Gold<br/>aggregates"]
@@ -22,7 +22,7 @@ flowchart LR
     K["Data contract<br/>YAML"]
     T["Ground truth"]
   end
-  subgraph next["Next: the audit"]
+  subgraph next["The audit"]
     P["Measure<br/>counts only"] --> E["Compare with<br/>the contract"] --> Q["Review queue"] --> H["Human decision"]
     Q --> SC["Score"]
   end
@@ -32,7 +32,7 @@ flowchart LR
   T -.-> SC
 ```
 
-The left box exists today. The right box is the spec in progress, `deterministic_audit`: the measurements exist, and the rules and the review queue come next.
+The left box is the spec `data_foundation`, and the right box is `deterministic_audit`. The AI agent comes next.
 
 ## The layers
 
@@ -40,7 +40,7 @@ The left box exists today. The right box is the spec in progress, `deterministic
 |---|---|---|
 | `bronze` | Rows exactly as received, all as text, tagged | Owner |
 | `silver` | Typed rows. CPFs get tokens, sensitive columns get masks | Owner |
-| `gold` | Aggregates only | Owner. Later, the restricted identity can read the review queue |
+| `gold` | Aggregates, and the review queue | Owner. The restricted identity can read only the review queue |
 | `vault` | Links each CPF token to its CPF | Owner |
 | `audit` | The mask and detector functions, and the measurements | Owner and the restricted identity |
 
@@ -61,8 +61,9 @@ flowchart TD
   CLI --> AD["adapters/databricks/<br/>SQL and lakehouse"]
   CLI --> CF["config.py<br/>settings"]
   AD --> CF
-  DG --> CO["core/<br/>contract, models, interfaces, CPF rules"]
-  AD -. "next spec" .-> CO
+  DG --> CO["core/<br/>contract, detectors, rules, evaluation"]
+  AD --> CO
+  CLI --> CO
   AD --> SQL["sql/<br/>one create and one load file per table"]
 ```
 
@@ -98,6 +99,16 @@ sequenceDiagram
 
 Running it again is safe. `COPY INTO` skips files it has already loaded, and the other layers replace their rows without recreating the tables.
 
+## What happens in `auditor audit`
+
+1. **Set up:** create the audit tables and the queue if they're missing, and update the detector functions.
+2. **Inventory:** read which columns exist, with their tags and masks.
+3. **Measure:** one query per table, up to four tables at once. Only counts, lengths and character shapes come back. A table that fails is recorded as "not checked".
+4. **Judge:** `evaluate()` compares the measurements with the contract, on your computer. It never sees a value or the ground truth.
+5. **Save:** the measurements first, then all findings in one `MERGE`. If the run stops earlier, the queue is unchanged.
+
+`auditor evaluate` then reads that run back and scores it against the ground truth.
+
 ## Main decisions
 
 | Decision | Why | What it costs |
@@ -110,6 +121,9 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 | **Invalid CPFs on purpose** | A generated CPF can't belong to a real person | The detector needs a setting, `cpf_check_digit_offset` |
 | **Errors keep only their class** | Databricks messages can quote the value that failed | Debugging sometimes takes an extra step |
 | **SQL in files**, not in Python strings | The transformations can be read and reviewed on their own | Placeholders are filled in by a small function |
+| **Count in SQL, decide in Python** | Values stay in Databricks, and the rules can be tested without it | The CPF check exists twice, and a test compares both |
+| **Limits of 80%, 10% and 5 matches** | One random number in 100 looks like a CPF | A column with only a few CPFs is missed |
+| **One `MERGE` that never deletes** | A rerun can't lose a human decision | A fixed problem stays in the queue, with an older run |
 | **Pydantic models** | Bad data is refused where it enters | One more dependency |
 
 ## Safety rules, and what enforces them
@@ -121,6 +135,9 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 | The generator uses no outside data | Its only inputs are a seed and a size | `test_the_generator_reads_no_file_and_no_network` |
 | No raw value in an error | `SqlRunner._run` | `test_an_error_keeps_only_its_class` |
 | No raw value in a measurement | `ColumnProfile` has no field for one | `test_a_profile_has_no_place_for_raw_values` |
+| No CPF in the results, the output or the report | Only counts are saved | V2, a search for every CPF |
+| A rerun keeps human decisions | The `MERGE` leaves those columns out | `test_a_rerun_never_writes_the_human_columns` |
+| The rules can't see the answers | Only `evaluation.py` reads them | `test_the_rules_never_read_the_ground_truth` |
 | The restricted identity can't read personal data | Databricks grants | V17, on the real workspace |
 | No secret in the repo | `.gitignore` and `gitleaks` | CI, on the whole history |
 | Nothing reaches `main` unchecked | GitHub ruleset, with no exceptions | V22, a pull request that broke a rule |
@@ -146,6 +163,9 @@ The auditor must find the P cases and stay silent on the D cases. P8 is expected
 ## Known limits
 
 - The data is small and the problems were planted by the same people who write the auditor. A good score proves the method, not real-world accuracy.
+- A column missing from the contract is only reported if a detector recognizes something. The rest are listed in the report.
+- A few CPFs in a column (under 5, or under 10% of the candidates) are not reported, and phones are only searched for in free text.
+- Only plain hashes of CPFs without punctuation are recognized, and the auditor can't tell whether the HMAC key has leaked.
 - The owner runs the measurements, because the mask must let them through. A separate measuring identity would be safer.
 - The legal bases in the contract are plausible examples, not legal advice.
 - Area code 23 is listed as unused by a news source, not by an official list.
@@ -163,3 +183,7 @@ Read in this order. After each step, try to answer the question without looking.
 7. **`adapters/databricks/sql_runner.py`**: why is the original error message thrown away?
 8. **`adapters/databricks/lakehouse.py`**: what happens if tagging a new table fails halfway?
 9. **`tests/integration/test_lakehouse.py`**: how do we know a refusal is about permissions and not a stopped warehouse?
+10. **`core/detectors.py`**: why isn't one valid CPF enough to flag a column?
+11. **`adapters/databricks/profiler.py`**: what could a column name do to a query, and what stops it?
+12. **`core/rules.py`**: what is still reported about a table that couldn't be measured?
+13. **`adapters/databricks/sink.py`**: what may a rerun change in the queue, and what may it never change?

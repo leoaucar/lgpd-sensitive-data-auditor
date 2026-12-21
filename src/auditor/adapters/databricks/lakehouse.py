@@ -73,11 +73,12 @@ class Lakehouse:
         self._ensure_key()
 
     def set_up_audit(self) -> None:
-        """Create the audit tables where missing, and bring the detector functions up to date."""
+        """Create the audit tables and the queue where missing, and update the detectors."""
+        values = {**DETECTOR_PATTERNS, "restricted_id": self._restricted_id}
         files = [SQL / "audit" / "tables.sql", SQL / "audit" / "functions.sql"]
         with ThreadPoolExecutor(max_workers=2) as pool:
             # list() waits for both files, and raises the error if one failed.
-            list(pool.map(lambda path: self._run_file(path, DETECTOR_PATTERNS), files))
+            list(pool.map(lambda path: self._run_file(path, values), files))
 
     def check_dataset(self, file_names: dict[str, str]) -> None:
         """Stop if Bronze already holds other files, because loading would mix them."""

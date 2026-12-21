@@ -70,7 +70,7 @@ def test_every_sql_file_is_used_and_has_its_values() -> None:
     values = dict.fromkeys(
         ["owner_login", "restricted_id", "volume", "file_name", "secret_scope", "secret_key"], "x"
     )
-    values |= DETECTOR_PATTERNS
+    values |= DETECTOR_PATTERNS  # they hold braces, and must not look like placeholders
     tables = [table for step in [BRONZE, *AFTER_BRONZE] for table in step]
     expected = {SQL / "setup" / "setup.sql"}
     expected |= {SQL / "audit" / "tables.sql", SQL / "audit" / "functions.sql"}

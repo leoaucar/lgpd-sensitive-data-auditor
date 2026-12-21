@@ -40,12 +40,12 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 **Covers:** R13, R14, R16, R17, R18
 
-- [ ] Create `gold.review_queue`, and let the restricted identity read it.
-- [ ] Write the sink with its single `MERGE`.
-- [ ] Write the evaluation and the report.
-- [ ] Connect everything in `auditor day1`.
-- [ ] Complete the README, started in `data_foundation`: results, limitations and the audit commands.
-- [ ] Write `docs/learning/day1.md`.
+- [x] Create `gold.review_queue`, and let the restricted identity read it.
+- [x] Write the sink with its single `MERGE`.
+- [x] Write the evaluation and the report.
+- [x] Connect everything in `auditor day1`.
+- [x] Complete the README, started in `data_foundation`: results, limitations and the audit commands.
+- [x] Write `docs/learning/day1.md`.
 
 **Done when:** every acceptance check in `validation.md` has been run and recorded.
 

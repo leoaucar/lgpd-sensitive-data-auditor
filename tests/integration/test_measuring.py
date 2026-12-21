@@ -20,6 +20,7 @@ from detector_cases import CPF, CPF_TEXTS, DEMO, DOTTED, NOT_CPFS, NOT_PHONES, P
 from auditor.adapters.databricks.profiler import DatabricksProfiler
 from auditor.adapters.databricks.protection import DatabricksProtection
 from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner
+from auditor.cli import build_report
 from auditor.config import CATALOG, ROOT, Settings
 from auditor.core.br_numbers import cpf_check_digits
 from auditor.core.contract import Contract, load_contract
@@ -31,7 +32,13 @@ pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
 CONTRACT = load_contract(ROOT / "contracts" / "cadunico.yaml")
 PESSOAS = TableRef(schema_name=f"{CATALOG}.silver", table="pessoas")
-AUDIT_TABLES = ["runs", "column_inventory", "profiles", "table_coverage"]
+SAVED = [
+    "audit.runs",
+    "audit.column_inventory",
+    "audit.profiles",
+    "audit.table_coverage",
+    "gold.review_queue",
+]
 
 VIEWS = {
     # REVIEW: this error quotes a CPF, so it tests both "not checked" and that nothing leaks.
@@ -47,10 +54,11 @@ VIEWS = {
 
 @dataclass
 class Audit:
-    """One run of the command: its ID, and everything it printed."""
+    """One run of the command: its ID, everything it printed, and its report."""
 
     run_id: str
     printed: str
+    report: str
 
 
 @pytest.fixture(scope="module")
@@ -75,10 +83,14 @@ def audit(owner: SqlRunner) -> Iterator[Audit]:
             "SELECT run_id FROM audit.runs ORDER BY started_at DESC LIMIT 1", "find the run"
         )
         assert result.returncode == 0
-        yield Audit(run_id, result.stdout + result.stderr)
+        yield Audit(run_id, result.stdout + result.stderr, build_report(owner))
     finally:
         for name in VIEWS:
             owner.run(f"DROP VIEW IF EXISTS {name}", f"drop {name}")
+        # The findings about the test views are the only ones removed.
+        owner.run(
+            "DELETE FROM gold.review_queue WHERE contains(table_name, '.teste_')", "clean the queue"
+        )
 
 
 def saved_profile(owner: SqlRunner, audit: Audit, table: str, column: str) -> ColumnProfile:
@@ -110,17 +122,18 @@ def test_v2_no_cpf_in_the_audit_tables(owner: SqlRunner, audit: Audit) -> None:
     for text in ("cpf", dotted):
         planted = f"(SELECT concat('CPF ', {text}, '.') AS note FROM vault.cpf_tokens LIMIT 1)"
         assert rows_with_a_cpf(owner, planted) == 1
-    for table in AUDIT_TABLES:
-        assert owner.count(f"SELECT count(*) FROM audit.{table}", f"count {table}") > 0
-        assert rows_with_a_cpf(owner, f"audit.{table}") == 0
+    for table in SAVED:
+        assert owner.count(f"SELECT count(*) FROM {table}", f"count {table}") > 0
+        assert rows_with_a_cpf(owner, table) == 0
 
 
-def test_v2_no_cpf_in_the_output(owner: SqlRunner, audit: Audit) -> None:
+def test_v2_no_cpf_in_the_output_or_the_report(owner: SqlRunner, audit: Audit) -> None:
     name = owner.scalar("SELECT max(_source_file) FROM bronze.pessoas", "find the dataset")
     found = re.fullmatch(r"synthetic_pessoas_s(\d+)_n(\d+)\.csv", name)
     assert found
     people = generate(int(found[1]), int(found[2]))["pessoas"]
-    printed = audit.printed.replace(".", "").replace("-", "")
+    assert "## Tables not checked" in audit.report and "teste_falha" in audit.report
+    printed = (audit.printed + audit.report).replace(".", "").replace("-", "")
     assert "silverpessoas: checked" in printed
     assert sum(person["cpf"] in printed for person in people) == 0
 
