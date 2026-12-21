@@ -6,12 +6,12 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 **Covers:** R1, R2, R3, R4, R5, R6, R7, R8, R9, R15
 
-- [ ] Write the Python detectors, with tests first.
-- [ ] Write the SQL functions and the test that compares them with Python.
-- [ ] Create the `audit` tables.
-- [ ] Write the inventory, the protection checker and the profiler.
-- [ ] Turn Databricks errors into `QueryFailed`, without the original message.
-- [ ] Record tables that fail as "not checked".
+- [x] Write the Python detectors, with tests first.
+- [x] Write the SQL functions and the test that compares them with Python.
+- [x] Create the `audit` tables.
+- [x] Write the inventory, the protection checker and the profiler.
+- [x] Turn Databricks errors into `QueryFailed`, without the original message.
+- [x] Record tables that fail as "not checked".
 
 **Done when:** the Python and SQL checks agree on every test case, no generated CPF appears in `audit.*` or the logs, and a table that fails on purpose doesn't stop the others.
 
@@ -25,9 +25,9 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 **Covers:** R10, R11, R12
 
-- [ ] Write `policy/rule_article_map.yaml` from the approved mapping.
-- [ ] Write `evaluate()`, one small function per finding type.
-- [ ] Write one test that should find something and one that shouldn't, for each type.
+- [x] Write `policy/rule_article_map.yaml` from the approved mapping.
+- [x] Write `evaluate()`, one small function per finding type.
+- [x] Write one test that should find something and one that shouldn't, for each type.
 
 **Done when:** every finding type has both tests, and every finding has a contract reference, an article and its evidence.
 
@@ -40,12 +40,12 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 **Covers:** R13, R14, R16, R17, R18
 
-- [ ] Create `gold.review_queue`, and let the restricted identity read it.
-- [ ] Write the sink with its single `MERGE`.
-- [ ] Write the evaluation and the report.
-- [ ] Connect everything in `auditor day1`.
-- [ ] Complete the README, started in `data_foundation`: results, limitations and the audit commands.
-- [ ] Write `docs/learning/day1.md`.
+- [x] Create `gold.review_queue`, and let the restricted identity read it.
+- [x] Write the sink with its single `MERGE`.
+- [x] Write the evaluation and the report.
+- [x] Connect everything in `auditor day1`.
+- [x] Complete the README, started in `data_foundation`: results, limitations and the audit commands.
+- [x] Write `docs/learning/day1.md`.
 
 **Done when:** every acceptance check in `validation.md` has been run and recorded.
 
@@ -56,8 +56,8 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 
 ## Closing the spec
 
-- [ ] Run every check in `validation.md` at full size and record the real results.
-- [ ] Owner accepts, and the status becomes `done`.
+- [x] Run every check in `validation.md` at full size and record the real results.
+- [x] Owner accepts, and the status becomes `done`.
 
 ## If Day 1 runs long
 

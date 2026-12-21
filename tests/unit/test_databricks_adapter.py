@@ -18,6 +18,7 @@ from databricks.sdk.service.sql import (
 from auditor.adapters.databricks.lakehouse import (
     AFTER_BRONZE,
     BRONZE,
+    DETECTOR_PATTERNS,
     SQL,
     Lakehouse,
     WrongDataset,
@@ -69,8 +70,10 @@ def test_every_sql_file_is_used_and_has_its_values() -> None:
     values = dict.fromkeys(
         ["owner_login", "restricted_id", "volume", "file_name", "secret_scope", "secret_key"], "x"
     )
+    values |= DETECTOR_PATTERNS  # they hold braces, and must not look like placeholders
     tables = [table for step in [BRONZE, *AFTER_BRONZE] for table in step]
     expected = {SQL / "setup" / "setup.sql"}
+    expected |= {SQL / "audit" / "tables.sql", SQL / "audit" / "functions.sql"}
     for table in tables:
         schema, name = table.split(".")
         expected |= {SQL / schema / f"{name}.create.sql", SQL / schema / f"{name}.load.sql"}

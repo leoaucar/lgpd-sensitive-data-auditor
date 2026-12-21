@@ -1,9 +1,12 @@
 """Data that moves between the auditor's parts."""
 
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, model_validator
+
+# What the detectors can recognize, and what a contract can expect in a column.
+Identifier = Literal["cpf", "cpf_hash", "phone"]
 
 
 class Model(BaseModel):
@@ -27,6 +30,11 @@ class TableRef(Model):
 
     schema_name: str
     table: str
+
+    @property
+    def full_name(self) -> str:
+        """The address as one text, for labels and records. SQL needs a quoted name instead."""
+        return f"{self.schema_name}.{self.table}"
 
 
 class ColumnInfo(Model):
@@ -53,8 +61,8 @@ class ColumnProfile(Model):
     distinct_count: NonNegativeInt
     min_length: NonNegativeInt | None = None
     max_length: NonNegativeInt | None = None
-    detector_candidates: dict[str, NonNegativeInt] = Field(default_factory=dict)
-    detector_matches: dict[str, NonNegativeInt] = Field(default_factory=dict)
+    detector_candidates: dict[Identifier, NonNegativeInt] = Field(default_factory=dict)
+    detector_matches: dict[Identifier, NonNegativeInt] = Field(default_factory=dict)
     # Letters become A and digits become 9, so any other letter or digit is a leaked value.
     common_shape: str | None = Field(default=None, max_length=20, pattern=r"^[A9\W_]*$")
 

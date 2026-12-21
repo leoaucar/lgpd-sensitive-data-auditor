@@ -14,14 +14,9 @@ from pathlib import Path
 import pytest
 
 from auditor.adapters.databricks.lakehouse import AFTER_BRONZE, BRONZE, SECRET_KEY, SECRET_SCOPE
-from auditor.adapters.databricks.sql_runner import (
-    QueryFailed,
-    SqlRunner,
-    owner_client,
-    restricted_client,
-)
+from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner
 from auditor.cli import load, write_dataset
-from auditor.config import CATALOG, ROOT, Settings, load_settings
+from auditor.config import CATALOG, ROOT, Settings
 from auditor.core.contract import load_contract
 
 SEED = 42
@@ -43,21 +38,6 @@ class TwoLoads:
     tokens_after: str
     hand_tag: int
     hand_mask: int
-
-
-@pytest.fixture(scope="session")
-def settings() -> Settings:
-    return load_settings(google=False)
-
-
-@pytest.fixture(scope="session")
-def owner(settings: Settings) -> SqlRunner:
-    return SqlRunner(owner_client(settings), settings.warehouse_id)
-
-
-@pytest.fixture(scope="session")
-def restricted(settings: Settings) -> SqlRunner:
-    return SqlRunner(restricted_client(settings), settings.warehouse_id)
 
 
 @pytest.fixture(scope="session", autouse=True)

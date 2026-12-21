@@ -27,6 +27,7 @@ module-name = "auditor"
 [tool.pytest.ini_options]
 # Integration tests need Databricks, so they only run when named explicitly.
 testpaths = ["tests/unit"]
+pythonpath = ["tests"]
 addopts = "--strict-markers"
 
 [tool.ruff]

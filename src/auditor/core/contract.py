@@ -8,9 +8,8 @@ from typing import Literal, Self
 import yaml
 from pydantic import Field, ValidationError, model_validator
 
-from auditor.core.models import Model
+from auditor.core.models import Identifier, Model
 
-Identifier = Literal["cpf", "cpf_hash", "phone"]
 Protection = Literal["tag", "mask", "hmac"]
 NO_LEGAL_BASIS = "nao_aplicavel"
 
@@ -106,6 +105,17 @@ def _basis_fits(column: ColumnRule) -> bool:
         return column.legal_basis == NO_LEGAL_BASIS
     article = "LGPD-art11-" if column.classification == Classification.SENSIVEL else "LGPD-art7-"
     return column.legal_basis.startswith(article)
+
+
+# REVIEW: only the contract decides which columns these are. One that isn't classified as such
+# is never part of a group, however identifying it is.
+def quasi_identifiers(rule: TableRule) -> list[str]:
+    """Return the columns that could identify someone together, in alphabetical order."""
+    return sorted(
+        name
+        for name, column in rule.columns.items()
+        if column.classification == Classification.QUASI_IDENTIFICADOR
+    )
 
 
 def load_contract(path: Path) -> Contract:

@@ -14,9 +14,19 @@ The entry point. `uv run auditor ...` calls `main`.
 
 | Function | What it does |
 |---|---|
-| `main` | Reads the command line and runs `generate`, `load` or `reset`. Known errors end with one clear line instead of a traceback |
+| `main` | Reads the command line and runs one command. `day1` is `generate`, `load`, `audit` and `evaluate`, in order. Known errors end with one clear line instead of a traceback |
 | `write_dataset` | Generates the data, writes the CSV files and prints how many rows each has |
 | `load` | The whole path from CSV to Gold: checks the files and settings, sets up Databricks, uploads and builds. Returns the row count of each table |
+| `audit` | Measures Silver and Gold, compares them with the contracts and fills the review queue |
+| `measure` | Reads the inventory and protections of one contract's tables, then measures up to four tables at a time |
+| `attempt` | Inside `measure`: measures one table, and turns a failure into its error class so the others continue |
+| `Measurements` | What `measure` returns: columns, protections, profiles, and the tables that failed |
+| `AuditResult` | What `audit` returns: each table's error, the findings, and how many were new |
+| `NothingToAudit` | The layers have no tables. Without this, every declared column would be reported as missing |
+| `print_audit` | Shows which tables were checked and what was found |
+| `build_report` | The report of the latest run, as text |
+| `write_report` | Saves that report in `eval/reports/day1.md` and prints the score |
+| `git_sha` | The version of the code, saved with each run. It ends in `-dirty` if there were unsaved changes |
 | `reset` | Drops the five demo schemas, but only after you type the catalog name |
 
 `load` checks that Bronze doesn't already hold another dataset **before** uploading anything, so a mistake costs nothing.
@@ -52,6 +62,7 @@ Reads a YAML contract and refuses it if anything is wrong.
 | `Contract._is_consistent` | Runs when a contract is created, and refuses it if `_find_problems` finds any |
 | `Contract._find_problems` | Checks what one field can't know alone, such as a layer name that isn't declared |
 | `_basis_fits` | Sensitive data needs a legal basis from art. 11, other personal data one from art. 7 |
+| `quasi_identifiers` | The columns of a table that could identify someone together, in alphabetical order |
 | `load_contract` | Reads one file, and turns YAML and Pydantic errors into a `ContractError` |
 | `load_contracts` | Reads every contract in a folder. Two files can't share an ID |
 
@@ -64,6 +75,7 @@ Reads a YAML contract and refuses it if anything is wrong.
 | `Model` | The base of all models. Unknown fields are errors, and fields can't be reassigned |
 | `FindingType` | The five kinds of problem the auditor can report |
 | `TableRef` | A table's address: schema and name |
+| `TableRef.full_name` | The address as one text, for labels and records. SQL uses `quote_table` instead |
 | `ColumnInfo` | A column that exists, with its type |
 | `ColumnProtection` | The tags and mask a column really has |
 | `ColumnProfile` | Measurements of one column: counts, lengths and a character shape such as `A99.9` |
@@ -76,7 +88,7 @@ Reads a YAML contract and refuses it if anything is wrong.
 
 ### `ports.py`: what the auditor needs from a platform
 
-Four interfaces, written as `Protocol` classes. The next spec implements them for Databricks.
+Four interfaces, written as `Protocol` classes. The Databricks adapters implement them.
 
 | Interface | Method | What it must provide |
 |---|---|---|
@@ -84,6 +96,68 @@ Four interfaces, written as `Protocol` classes. The next spec implements them fo
 | `ProtectionChecker` | `get_protection` | The tags and mask of each column |
 | `Profiler` | `profile_table` | Measurements, taken inside the platform |
 | `FindingSink` | `upsert` | Saving findings without touching human decisions |
+
+### `detectors.py`: what counts as a CPF, a phone or a plain hash
+
+| Name | What it does |
+|---|---|
+| `is_cpf` | True if a whole value is a CPF, with or without punctuation |
+| `count_cpfs` | How many numbers in a text look like a CPF, and how many are valid |
+| `count_phones` | How many Brazilian phone numbers a text holds |
+| `is_free_text` | True if a column's longest value has more than 20 characters |
+| `find_identifiers` | Decides what a column holds, from its counts alone |
+| `_reaches` | Compares a count with a limit in whole numbers, so exactly 80% is never rounded down |
+
+| Column | Flagged when |
+|---|---|
+| CPF, structured | At least 80% of the filled values are valid |
+| CPF, free text | At least 5 are valid, and at least 10% of the candidates |
+| Phone, free text | At least 5 |
+| Plain hash of a CPF | At least 80% of the filled values |
+
+**Worth knowing:** about 1 in 100 random 11-digit numbers is a valid CPF by chance. In the demo, `protocolo` has 148 of them in 15,000 rows, and it is rightly not flagged.
+
+### `rules.py`: turns measurements into findings
+
+| Name | What it does |
+|---|---|
+| `evaluate` | Compares one run with the contract and returns the findings. It reads no file and no database |
+| `_stale_declarations` | Declared, but the column doesn't exist |
+| `_wrong_layer` | Found in a layer the contract doesn't allow. Nothing else is reported for that column |
+| `_unprotected` | A required tag, mask or keyed hash is missing or doesn't work |
+| `_undeclared` | An identifier was detected that the contract doesn't mention |
+| `_too_identifiable` | A Gold table's smallest group is under the minimum |
+| `Citation`, `Citation.article_id` | The LGPD articles of one kind of finding, and those articles as one text |
+| `ArticleMap` | One citation per kind of finding. A missing one is an error |
+| `load_articles` | Reads `policy/rule_article_map.yaml` |
+| `_Place`, `_Place.finding` | Where a finding is, and the one place where findings are built |
+| `_rule_of` | What the contract says about a column |
+| `_contract_ref` | The closest contract entry that exists: the column, its table, or the layer |
+| `_column_profile` | One column's measurements, if its table was measured |
+| `_share` | Describes a count, such as `310 of 1090` |
+
+**Worth knowing:** a table that couldn't be measured is still checked for missing columns and wrong layers, because the inventory is enough for those. Nothing else is claimed about it.
+
+### `evaluation.py`: scores a run
+
+The only module that reads the ground truth.
+
+| Name | What it does |
+|---|---|
+| `Case`, `GroundTruth` | One planted problem or decoy, and the whole list |
+| `load_ground_truth` | Reads `eval/ground_truth.yaml` |
+| `RunRecord` | What the audit tables say about one run |
+| `Score` | The cases found, the cases missed and the false alarms |
+| `Score.precision`, `Score.recall` | Correct findings out of all findings, and out of all planted problems |
+| `score` | Matches findings with cases. Table, column and type must all agree |
+| `silent_columns` | Columns that nobody declared and that gave no finding. P8 is among them |
+| `render_report` | Writes the report as Markdown |
+| `_case_row` | One line of its table |
+| `_table_of` | The table a case is about |
+| `_is_declared` | Whether the contract has a column |
+| `_short` | A table's name without the catalog |
+| `_bullets` | A list, or "None." |
+| `_ratio` | A share, with its counts next to the percentage |
 
 ### `br_numbers.py`: CPF and NIS rules
 
@@ -173,6 +247,7 @@ The one module in the package, outside the adapters, that may import platform co
 | `read_statements` | Reads a SQL file, fills in its `{{placeholders}}` and splits it into statements |
 | `Lakehouse` | The five schemas of the demo catalog |
 | `Lakehouse.set_up` | Creates the catalog, schemas, Volume, mask, grants and key, where missing |
+| `Lakehouse.set_up_audit` | Creates the `audit` tables and the review queue where missing, and updates the detector functions |
 | `Lakehouse.check_dataset` | Raises `WrongDataset` if Bronze holds other files |
 | `Lakehouse.build` | Loads Bronze, then the vault and Silver, then Gold. Independent tables run at the same time |
 | `Lakehouse.drop` | Drops the five schemas. The catalog and the key stay |
@@ -183,11 +258,64 @@ The one module in the package, outside the adapters, that may import platform co
 
 **Worth knowing:** if tagging a new table fails, `_build_table` drops that still-empty table. Otherwise the next load would find it, assume it was finished and leave it unprotected.
 
+### `metadata.py`: which columns exist
+
+| Name | What it does |
+|---|---|
+| `UnknownName` | A table or column that isn't in the inventory, so no query may use it |
+| `quote` | Quotes one name for SQL, doubling any backtick inside it |
+| `quote_table` | Quotes each part of a table's address |
+| `schema_in_catalog` | Refuses a schema of any other catalog |
+| `DatabricksMetadata` | Reads Unity Catalog |
+| `DatabricksMetadata.list_columns` | Every column of every table and view in some schemas |
+
+### `protection.py`: which tags and masks are applied
+
+| Name | What it does |
+|---|---|
+| `DatabricksProtection` | Reads the protections from Unity Catalog, whatever the contract says |
+| `DatabricksProtection.get_protection` | The tags and mask of each column of a table. An unprotected column is listed too |
+
+### `profiler.py`: measures the tables
+
+| Name | What it does |
+|---|---|
+| `DatabricksProfiler` | Measures the tables of the inventory, and refuses any other |
+| `DatabricksProfiler.profile_table` | Checks the masks, measures every column, and finds the smallest group |
+| `DatabricksProfiler._known` | Quotes a column name, but only if the inventory has it |
+| `DatabricksProfiler._check_not_masked` | Stops if the login sees `***`, because the mask would hide problems from the auditor |
+| `DatabricksProfiler._profile_sql` | Builds the one query that measures all columns |
+| `DatabricksProfiler._smallest_group` | The fewest people in one group of a Gold table. A missing value is a group of its own |
+| `_number` | Reads a number that may be missing |
+| `_column_profile` | Turns one row of the query into a `ColumnProfile` |
+
+**Worth knowing:** the query first turns the table into one long list of values with `stack`. Each measurement is then written once and the table is read once, however many columns it has.
+
+### `sink.py`: saves the results, and reads them back
+
+| Name | What it does |
+|---|---|
+| `AuditLog` | The record of one run |
+| `AuditLog.start` | Saves the run as `running`. If it stops halfway, it stays that way |
+| `AuditLog.save_inventory` | Every column, with its tags and mask |
+| `AuditLog.save_profiles` | For each table, one row for the whole table and one per column |
+| `AuditLog.save_coverage` | Which tables were measured, and the kind of error of each one that wasn't |
+| `AuditLog.finish` | How the run ended: `completed`, or `completed_with_gaps` |
+| `AuditLog._insert` | Adds rows to an audit table, sent as one parameter |
+| `ReviewQueue` | The findings waiting for a person |
+| `ReviewQueue.upsert` | Saves all findings of a run in one `MERGE`: new ones as `pending`, known ones with fresh evidence |
+| `NoFinishedRun` | There is no complete run to score |
+| `read_latest_run` | Reads the latest run for the evaluation, and refuses one that stopped halfway |
+| `_finding` | Turns a row of the queue back into a `Finding` |
+| `_table_ref` | Splits a full name into schema and table |
+
+**Worth knowing:** the `MERGE` never deletes. A fixed problem stays in the queue with an older `last_seen_run`.
+
 ---
 
 ## SQL files: `sql/`
 
-Each table has two files. `*.create.sql` runs once, when the table doesn't exist, and sets its tags and masks. `*.load.sql` runs on every load and only replaces or adds rows.
+Each data table has two files. `*.create.sql` runs once, when the table doesn't exist, and sets its tags and masks. `*.load.sql` runs on every load and only replaces or adds rows.
 
 | File | What it does |
 |---|---|
@@ -199,6 +327,8 @@ Each table has two files. `*.create.sql` runs once, when the table doesn't exist
 | `silver/atendimentos` | Visits, with the notes masked |
 | `gold/resumo_faixa_etaria` | People per age band and sex. `HAVING` leaves out groups under 10 |
 | `gold/perfil_territorial` | People per birth date, CEP and sex. Its groups are tiny on purpose (P5) |
+| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read |
+| `audit/functions.sql` | The detectors as SQL, so values never leave Databricks. The patterns come from `detectors.py` |
 
 ---
 
@@ -241,15 +371,26 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_synthetic_data.py` | The data is repeatable, labelled and can't belong to anyone |
 | `unit/test_ground_truth.py` | The list of right answers is complete and agrees with the contract |
 | `unit/test_databricks_adapter.py` | Other catalogs are refused, and errors leak nothing |
+| `unit/test_detectors.py` | What is and isn't a CPF or a phone, and each limit just below and exactly on it |
+| `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
+| `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
+| `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
+| `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
+| `integration/test_review_queue.py` | Two audits in a row: no duplicates, a decision survives, and every finding can be traced |
+
+`detector_cases.py` holds the detector cases that the unit and the integration tests share. `integration/conftest.py` holds the logins.
 
 ## Other files
 
 | File | What it's for |
 |---|---|
 | `contracts/cadunico.yaml` | The demo's data contract. Illustrative, not legal advice |
+| `policy/rule_article_map.yaml` | Which LGPD article each kind of finding cites. Illustrative, not legal advice |
 | `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
+| `eval/reports/day1.md` | The latest score, written by `auditor evaluate` |
+| `docs/learning/` | What was learned each day, with interview questions |
 | `specs/` | What was asked, how it was planned and the result of every check |
 | `DATA_NOTICE.md` | Why the data can't be real |
 | `AGENTS.md` | Rules for AI coding agents working on this repo |
