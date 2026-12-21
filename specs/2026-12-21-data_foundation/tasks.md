@@ -28,11 +28,11 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R12, R13, R14, R15
 
-- [ ] Set up `pyproject.toml` and `uv.lock`, and add the setup, test and lint commands to `AGENTS.md`.
-- [ ] Write the core models, the four interfaces and the contract loader.
-- [ ] Write `contracts/cadunico.yaml`, labelled as illustrative and not legal advice.
-- [ ] Add a second small contract in `tests/fixtures/contracts/`, with different layer names.
-- [ ] Write the import-rule test and the CI workflow.
+- [x] Set up `pyproject.toml` and `uv.lock`, and add the setup, test and lint commands to `AGENTS.md`.
+- [x] Write the core models, the four interfaces and the contract loader.
+- [x] Write `contracts/cadunico.yaml`, labelled as illustrative and not legal advice.
+- [x] Add a second small contract in `tests/fixtures/contracts/`, with different layer names.
+- [x] Write the import-rule test and the CI workflow.
 - [ ] Owner decides on making the repo public, then required checks are turned on for `main`.
 
 **Done when:** both contracts load, a broken one is rejected by file and field name, and a test pull request that breaks the import rule fails CI.

@@ -27,10 +27,10 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V16 | R9 | Every group in `gold.resumo_faixa_etaria` has 10 people or more | Integration | not run |
 | V17 | R10 | As the restricted identity, `SELECT` on each Bronze, Silver and vault table fails with a permission error. The owner reads the same tables | Integration | not run |
 | V18 | R11 | Each of P1–P8 and D1–D3 is really present in the loaded data | Integration | not run |
-| V19 | R12 | Every declared column has a classification, purpose, legal basis and allowed layers. `cpf` is personal, `raca_cor` and `deficiencia` are sensitive | Unit | not run |
-| V20 | R13 | Both contracts load, and a broken one gives an error naming the file and the field | Unit | not run |
-| V21 | R14 | The import-rule test passes, and fails when a forbidden import is added | Unit | not run |
-| V22 | R15 | A test pull request with a forbidden import fails CI and can't be merged | Manual | not run |
+| V19 | R12 | Every declared column has a classification, purpose, legal basis and allowed layers. `cpf` is personal, `raca_cor` and `deficiencia` are sensitive | Unit | pass, 2026-12-21 |
+| V20 | R13 | Both contracts load, and a broken one gives an error naming the file and the field | Unit | pass, 2026-12-21 |
+| V21 | R14 | The import-rule test passes, and fails when a forbidden import is added | Unit | pass, 2026-12-21 |
+| V22 | R15 | A test pull request with a forbidden import fails CI and can't be merged | Manual | partly: CI fails on the import rule (PR #3, 2026-12-21). Blocking the merge is not tested yet, because it needs the public repo |
 
 V15 grants temporary read access on one table and removes it afterwards, even if the test fails. V17 runs after it, so a forgotten grant would be caught.
 
