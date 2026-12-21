@@ -48,4 +48,11 @@ Code, docs and commits are in English. Column names, LGPD text and synthetic dat
 
 ## Commands
 
-None yet: there is no code. Task T1 of `data_foundation` adds the setup, test and lint commands here.
+| Command | What it does |
+|---|---|
+| `uv sync` | Creates `.venv` with the locked packages |
+| `uv run pytest tests/unit` | Unit tests: no network, no credentials |
+| `uv run ruff check` | Lint |
+| `uv run ruff format` | Format. CI runs it with `--check` |
+| `uv run mypy` | Types |
+| `uv run scripts/platform_check.py` | Tests the platforms. Needs `.env`, and leaves only the empty demo catalog |
