@@ -1,6 +1,6 @@
 # Spec: Deterministic audit
 
-- **Status:** draft
+- **Status:** approved
 - **Created:** 2026-12-21
 - **Day:** 1, tasks T4–T6
 - **Depends on:** `2026-12-21-data_foundation`

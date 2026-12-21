@@ -16,7 +16,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
   - One workspace, with no account console or account-level APIs.
   - Going over quota shuts compute down for the day, or for the month in extreme cases.
   - Inactive accounts may be deleted, and commercial use is not allowed.
-- **To test:** service principal with OAuth secret, secret scope, column mask, Python UDF on the SQL warehouse.
+- **To test:** creating a catalog, service principal with OAuth secret, secret scope, column mask, custom SQL function. The full list and fallbacks are in the `data_foundation` plan.
 
 ### Google Cloud (landing bucket and LLM)
 - **Why:** GCS is a realistic landing zone, and Vertex AI supports keyless login from GitHub Actions.
@@ -50,6 +50,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 - **Why:** the same CPF always gives the same token, so joins work. Without the key, the token can't be reversed by trying every CPF.
 - **Alternative:** random tokens. No key to leak, but every load must look up the vault.
 - **Trade-off:** a leaked key makes every token reversible. The key lives in a Databricks secret scope.
+- **How:** the built-in `hmac()` and `secret()` SQL functions, so no custom Python function is needed. **To test:** `secret()` is in preview in Databricks SQL.
 
 ## Python
 
@@ -113,6 +114,8 @@ Automated deployment, Terraform (documented but not applied), Airflow, Postgres 
 ## Sources (checked 2026-12-21)
 
 - [Databricks Free Edition limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)
+- [Databricks `hmac` function](https://docs.databricks.com/aws/en/sql/language-manual/functions/hmac)
+- [Databricks `secret` function](https://docs.databricks.com/aws/en/sql/language-manual/functions/secret)
 - [Databricks service principal OAuth](https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m)
 - [Gemini model versions](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/model-versions)
 - [Vertex AI pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing)
