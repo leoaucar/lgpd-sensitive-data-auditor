@@ -10,8 +10,6 @@ from datetime import date, timedelta
 from pathlib import Path
 from random import Random
 
-from faker import Faker
-
 from auditor.core.br_numbers import cpf_check_digits, is_officially_valid, nis_check_digit
 from auditor.datagen import templates
 
@@ -70,13 +68,16 @@ def generate(seed: int, people: int) -> Dataset:
     if people < 1:
         raise ValueError("people must be at least 1")
     rng = Random(seed)
-    fake = Faker()
-    fake.seed_instance(seed)
 
     familias = _familias(rng, count=max(1, people * 2 // 5))
-    pessoas = _pessoas(rng, fake, people, familias)
-    atendimentos = _atendimentos(rng, fake, people * 3 // 2, pessoas)
+    pessoas = _pessoas(rng, people, familias)
+    atendimentos = _atendimentos(rng, people * 3 // 2, pessoas)
     return {"pessoas": pessoas, "familias": familias, "atendimentos": atendimentos}
+
+
+def file_name(table: str, seed: int, people: int) -> str:
+    """Name a file after its content, because loading skips a name it has already seen."""
+    return f"synthetic_{table}_s{seed}_n{people}.csv"
 
 
 def write_csv(data: Dataset, folder: Path, seed: int, people: int) -> list[Path]:
@@ -84,8 +85,7 @@ def write_csv(data: Dataset, folder: Path, seed: int, people: int) -> list[Path]
     folder.mkdir(parents=True, exist_ok=True)
     paths = []
     for table, rows in data.items():
-        # Loading skips a file name it has already seen, so the name says which data it holds.
-        path = folder / f"synthetic_{table}_s{seed}_n{people}.csv"
+        path = folder / file_name(table, seed, people)
         with path.open("w", encoding="utf-8", newline="") as file:
             writer = csv.DictWriter(file, COLUMNS[table], lineterminator="\n")
             writer.writeheader()
@@ -108,7 +108,7 @@ def _familias(rng: Random, count: int) -> list[Row]:
     return rows
 
 
-def _pessoas(rng: Random, fake: Faker, count: int, familias: list[Row]) -> list[Row]:
+def _pessoas(rng: Random, count: int, familias: list[Row]) -> list[Row]:
     ceps = [_cep(rng) for _ in range(CEP_COUNT)]
     seen: set[str] = set()
     rows = []
@@ -121,7 +121,7 @@ def _pessoas(rng: Random, fake: Faker, count: int, familias: list[Row]) -> list[
                 "id_familia": family["id_familia"],
                 "cpf": _unique(seen, lambda: _cpf(rng)),
                 "nis": _unique(seen, lambda: _nis(rng)),
-                "data_nasc": _date(fake, BIRTHS),
+                "data_nasc": _date(rng, BIRTHS),
                 "sexo": rng.choice(SEXO),
                 "raca_cor": rng.choices(RACA_COR, RACA_COR_WEIGHTS)[0],
                 "deficiencia": rng.choices(DEFICIENCIA, DEFICIENCIA_WEIGHTS)[0],
@@ -132,7 +132,7 @@ def _pessoas(rng: Random, fake: Faker, count: int, familias: list[Row]) -> list[
     return rows
 
 
-def _atendimentos(rng: Random, fake: Faker, count: int, pessoas: list[Row]) -> list[Row]:
+def _atendimentos(rng: Random, count: int, pessoas: list[Row]) -> list[Row]:
     # D3: unit codes that only look like health codes.
     units = [
         f"{rng.choice('CPS')}{rng.randrange(100):02d}.{rng.randrange(10)}"
@@ -146,7 +146,7 @@ def _atendimentos(rng: Random, fake: Faker, count: int, pessoas: list[Row]) -> l
             {
                 "id_atendimento": f"A{number:06d}",
                 "id_pessoa": person["id_pessoa"],
-                "data_atendimento": _date(fake, VISITS),
+                "data_atendimento": _date(rng, VISITS),
                 "obs": _note(rng, person["cpf"], protocolo),
                 "cod_ref": rng.choice(CID10),
                 "cod_equipamento": rng.choice(units),
@@ -170,11 +170,10 @@ def _note(rng: Random, cpf: str, protocolo: str) -> str:
     return rng.choice(options).format(cpf=written_cpf, phone=_phone(rng), protocolo=protocolo)
 
 
-def _date(fake: Faker, period: tuple[date, date]) -> str:
-    # Faker's own date functions use the computer's timezone, so the same seed would give other
-    # dates on another computer. Counting days from the start avoids that.
+def _date(rng: Random, period: tuple[date, date]) -> str:
+    # Counting days involves no timezone, so every computer gets the same date.
     start, end = period
-    return (start + timedelta(days=fake.random_int(0, (end - start).days))).isoformat()
+    return (start + timedelta(days=rng.randint(0, (end - start).days))).isoformat()
 
 
 def _unique(seen: set[str], draw: Callable[[], str]) -> str:

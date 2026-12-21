@@ -1,0 +1,257 @@
+# Code guide
+
+Every file, class and function, with what it does and why it exists. For the big picture, start with [architecture.md](architecture.md).
+
+Names that start with `_` are internal: only their own file uses them. A unit test checks that no class or function is missing from this page.
+
+**Contents:** [Commands](#commands-srcauditorclipy) · [Settings](#settings-srcauditorconfigpy) · [Core](#core-srcauditorcore) · [Synthetic data](#synthetic-data-srcauditordatagen) · [Moving files](#moving-files-srcauditoringestuploadpy) · [Databricks](#databricks-srcauditoradaptersdatabricks) · [SQL](#sql-files-sql) · [Platform check](#platform-check-scriptsplatform_checkpy) · [Tests](#tests) · [Other files](#other-files)
+
+---
+
+## Commands: `src/auditor/cli.py`
+
+The entry point. `uv run auditor ...` calls `main`.
+
+| Function | What it does |
+|---|---|
+| `main` | Reads the command line and runs `generate`, `load` or `reset`. Known errors end with one clear line instead of a traceback |
+| `write_dataset` | Generates the data, writes the CSV files and prints how many rows each has |
+| `load` | The whole path from CSV to Gold: checks the files and settings, sets up Databricks, uploads and builds. Returns the row count of each table |
+| `reset` | Drops the five demo schemas, but only after you type the catalog name |
+
+`load` checks that Bronze doesn't already hold another dataset **before** uploading anything, so a mistake costs nothing.
+
+## Settings: `src/auditor/config.py`
+
+| Name | What it does |
+|---|---|
+| `ConfigError` | A missing or unsafe setting. The message names the setting, never its value |
+| `Settings` | Where to connect. Frozen, and the secret is hidden when the object is printed |
+| `load_settings` | Reads `.env`. Its values win over the shell, so a work login can't be used by accident |
+| `required` | Inside `load_settings`: returns one setting, or stops and names it |
+| `check_google_login` | Stops unless the Google login belongs to this project |
+
+---
+
+## Core: `src/auditor/core/`
+
+The rules and data shapes. Nothing here knows about Databricks or Google Cloud.
+
+### `contract.py`: the data contract
+
+Reads a YAML contract and refuses it if anything is wrong.
+
+| Name | What it does |
+|---|---|
+| `Classification` | The six sensitivity levels. The value is also the tag expected on the column |
+| `ContractError` | An invalid contract. The message names the file and each wrong field |
+| `ColumnRule` | One column: classification, purpose, legal basis, allowed layers, expected identifiers and protection |
+| `GoldRule` | The smallest group a Gold table may show, and the column that counts people |
+| `TableRule` | The columns of one table, and its Gold rule if it has one |
+| `Contract` | One database: its ID, platform, layers and tables |
+| `Contract._is_consistent` | Runs when a contract is created, and refuses it if `_find_problems` finds any |
+| `Contract._find_problems` | Checks what one field can't know alone, such as a layer name that isn't declared |
+| `_basis_fits` | Sensitive data needs a legal basis from art. 11, other personal data one from art. 7 |
+| `load_contract` | Reads one file, and turns YAML and Pydantic errors into a `ContractError` |
+| `load_contracts` | Reads every contract in a folder. Two files can't share an ID |
+
+**Worth knowing:** `contains` is separate from `classification`. The first says which identifiers are expected in a column, the second how sensitive it is. That is how a CPF inside an already sensitive notes field is still caught.
+
+### `models.py`: the data that moves between steps
+
+| Name | What it represents |
+|---|---|
+| `Model` | The base of all models. Unknown fields are errors, and fields can't be reassigned |
+| `FindingType` | The five kinds of problem the auditor can report |
+| `TableRef` | A table's address: schema and name |
+| `ColumnInfo` | A column that exists, with its type |
+| `ColumnProtection` | The tags and mask a column really has |
+| `ColumnProfile` | Measurements of one column: counts, lengths and a character shape such as `A99.9` |
+| `TableProfile` | Measurements of one table in one run |
+| `Finding` | One problem, with its contract entry, LGPD article and evidence |
+| `Finding._has_one_kind_of_evidence` | Refuses a finding with no evidence, or with two kinds |
+| `UpsertResult` | How many findings a save added and how many it refreshed |
+
+**Worth knowing:** `ColumnProfile` has no field for a sample, a minimum or a maximum. The safest way not to leak a value is to have nowhere to put it.
+
+### `ports.py`: what the auditor needs from a platform
+
+Four interfaces, written as `Protocol` classes. The next spec implements them for Databricks.
+
+| Interface | Method | What it must provide |
+|---|---|---|
+| `MetadataSource` | `list_columns` | Every column that exists |
+| `ProtectionChecker` | `get_protection` | The tags and mask of each column |
+| `Profiler` | `profile_table` | Measurements, taken inside the platform |
+| `FindingSink` | `upsert` | Saving findings without touching human decisions |
+
+### `br_numbers.py`: CPF and NIS rules
+
+Both numbers end in check digits computed from the others, so a typo can be noticed.
+
+| Function | What it does |
+|---|---|
+| `_check_digit` | The shared arithmetic: multiply each digit by its weight, add up, reduce to one digit |
+| `cpf_check_digits` | The two check digits for 9 digits. `offset=1` shifts them, which makes a demo CPF |
+| `nis_check_digit` | The same for the NIS, which has one check digit |
+| `is_valid_cpf` | Checks 11 digits. Offset 0 is the official rule. One repeated digit is never valid |
+| `is_valid_nis` | The same for a NIS |
+| `is_officially_valid` | True if the number could be a real CPF **or** a real NIS |
+
+**Worth knowing:** nine digits have exactly one valid pair of check digits. Adding 1 to each always gives another pair, so a demo CPF can't be valid.
+
+---
+
+## Synthetic data: `src/auditor/datagen/`
+
+### `generate.py`: builds the three datasets
+
+The only inputs are a seed and a number of people. The same inputs always give the same bytes.
+
+| Function | What it does |
+|---|---|
+| `generate` | Returns people, families and visits as rows |
+| `file_name` | Names a file after its seed and size, because loading skips a name it has already seen |
+| `write_csv` | Writes one CSV per dataset, with the same bytes on every operating system |
+| `_familias` | Families with an income. Money is counted in cents, to avoid rounding differences |
+| `_pessoas` | People. Each family gets one person first, then the rest are spread at random |
+| `_atendimentos` | Visits, with a note, a health code, a unit code and a protocol number |
+| `_note` | Chooses a sentence. About 3% hold a CPF, a phone or both, and about 5% a harmless number |
+| `_date` | A random day in a period, by counting days, so timezones can't change it |
+| `_unique` | Draws again until the number is new |
+| `_until_harmless` | Draws again until the number is neither a valid CPF nor a valid NIS |
+| `_digits` | A string of random digits |
+| `_cpf` | A demo CPF, with shifted check digits |
+| `_nis` | A demo NIS, with a shifted check digit |
+| `draw` | Inside `_cpf` and `_nis`: makes one candidate for `_until_harmless` to judge |
+| `_harmless_number` | A random 11-digit number that can't be anyone's CPF or NIS |
+| `_phone` | A phone in area code 23, which is listed as never assigned |
+| `_cep` | A postal code below the first assigned range |
+
+### `templates.py`: the sentences for the notes
+
+Five lists of sentences written for this project: `PLAIN`, `WITH_CPF`, `WITH_PHONE`, `WITH_BOTH` and `WITH_PROTOCOL`. The last one gives the CPF detector something harmless to confuse.
+
+---
+
+## Moving files: `src/auditor/ingest/upload.py`
+
+The one module in the package, outside the adapters, that may import platform code. Moving files between platforms is all it does.
+
+| Function | What it does |
+|---|---|
+| `through_bucket` | Uploads to the bucket, then copies from the bucket to the Databricks Volume |
+| `from_local` | Uploads straight to the Volume, so the project works without Google Cloud |
+| `_to_volume` | Writes one file to the Volume |
+
+**Worth knowing:** Databricks Free Edition can't be connected to the bucket directly, so the bytes pass through your computer.
+
+## Databricks: `src/auditor/adapters/databricks/`
+
+### `sql_runner.py`: runs SQL safely
+
+| Name | What it does |
+|---|---|
+| `QueryFailed` | A failed statement, reduced to a label and an error class |
+| `owner_client` | Signs in as the owner, through the browser |
+| `restricted_client` | Signs in as the restricted identity, with its own secret |
+| `SqlRunner` | Runs statements in the demo catalog. Refuses to be created for any other |
+| `SqlRunner.run` | Runs a statement and returns its rows as text |
+| `SqlRunner.create_catalog` | The only statement that runs outside the catalog, because it creates it |
+| `SqlRunner.scalar` | Runs a statement that returns one value |
+| `SqlRunner.count` | Runs a statement that returns one number |
+| `SqlRunner._run` | Turns every error into a `QueryFailed` and drops the original message |
+| `SqlRunner._execute` | Sends the statement and waits for it, for up to 5 minutes |
+
+**Worth knowing:** a Databricks error can say *"cannot convert '123.456...' to a number"*. That would put a personal value in a log. Only the class, such as `CAST_INVALID_INPUT`, is kept.
+
+### `lakehouse.py`: builds and removes the tables
+
+| Name | What it does |
+|---|---|
+| `WrongDataset` | Bronze already holds another dataset, and loading would mix the two |
+| `read_statements` | Reads a SQL file, fills in its `{{placeholders}}` and splits it into statements |
+| `Lakehouse` | The five schemas of the demo catalog |
+| `Lakehouse.set_up` | Creates the catalog, schemas, Volume, mask, grants and key, where missing |
+| `Lakehouse.check_dataset` | Raises `WrongDataset` if Bronze holds other files |
+| `Lakehouse.build` | Loads Bronze, then the vault and Silver, then Gold. Independent tables run at the same time |
+| `Lakehouse.drop` | Drops the five schemas. The catalog and the key stay |
+| `Lakehouse._build_table` | Creates the table if it's missing, then loads it and counts its rows |
+| `Lakehouse._run_file` | Runs every statement of a SQL file |
+| `Lakehouse._exists` | Asks the catalog whether a table exists |
+| `Lakehouse._ensure_key` | Creates the HMAC key on first use, and never replaces it |
+
+**Worth knowing:** if tagging a new table fails, `_build_table` drops that still-empty table. Otherwise the next load would find it, assume it was finished and leave it unprotected.
+
+---
+
+## SQL files: `sql/`
+
+Each table has two files. `*.create.sql` runs once, when the table doesn't exist, and sets its tags and masks. `*.load.sql` runs on every load and only replaces or adds rows.
+
+| File | What it does |
+|---|---|
+| `setup/setup.sql` | Schemas, the landing Volume, the mask function and the grants. Safe to run again |
+| `bronze/*` | Three tables, all as text. `COPY INTO` loads each file once |
+| `vault/cpf_tokens` | One row per CPF, with its token |
+| `silver/pessoas` | Types, tokens and masks. Also creates planted cases P1, P2, P4 and P6 |
+| `silver/familias` | Income as a number. `telefone_contato` is missing on purpose (P7) |
+| `silver/atendimentos` | Visits, with the notes masked |
+| `gold/resumo_faixa_etaria` | People per age band and sex. `HAVING` leaves out groups under 10 |
+| `gold/perfil_territorial` | People per birth date, CEP and sex. Its groups are tiny on purpose (P5) |
+
+---
+
+## Platform check: `scripts/platform_check.py`
+
+A standalone script that tested each uncertain platform feature before anything was built on it. The package never imports it, and it lists its own dependencies at the top.
+
+| Name | What it does |
+|---|---|
+| `main` | Runs every check, cleans up and prints the results |
+| `attempt` | Runs one check and turns any error into a recorded failure |
+| `clean_up` | Removes the temporary schema and secret scope, and says so if that fails |
+| `check_catalog` | Creates the demo catalog from SQL |
+| `check_hmac` | Compares Databricks' `hmac()` with Python's |
+| `check_secret` | Uses a key from a secret scope inside SQL |
+| `check_mask` | The owner sees the value, and a mask for nobody shows `***` |
+| `check_insert_overwrite` | `INSERT OVERWRITE` keeps a column's tag and mask |
+| `state` | Inside `check_insert_overwrite`: reads the tag and the rows, before and after |
+| `check_sql_function` | A custom SQL function can loop over digits |
+| `check_restricted` | The restricted identity is refused, then sees `***` with a temporary grant |
+| `check_gemini` | Gemini asks for a tool and uses its answer |
+| `load_settings`, `owner_client`, `restricted_client` | Settings and logins, like the ones in the package |
+| `run_sql`, `scalar` | Run a statement and return its rows, or its one value |
+| `error_class` | Describes an error without its message |
+| `CheckFailed`, `QueryFailed` | A wrong answer, and a failed statement |
+| `Result` | One line of the final table |
+
+---
+
+## Tests
+
+`uv run pytest tests/unit` needs no network and no login. `uv run pytest tests/integration` needs Databricks and runs only on the owner's machine.
+
+| File | What it proves |
+|---|---|
+| `unit/test_contract.py` | Good contracts load, and broken ones name the file and field |
+| `unit/test_models.py` | Profiles refuse raw values, and findings need evidence |
+| `unit/test_import_rule.py` | Only the adapters import platform code |
+| `unit/test_br_numbers.py` | The CPF and NIS rules, checked against the official wording |
+| `unit/test_synthetic_data.py` | The data is repeatable, labelled and can't belong to anyone |
+| `unit/test_ground_truth.py` | The list of right answers is complete and agrees with the contract |
+| `unit/test_databricks_adapter.py` | Other catalogs are refused, and errors leak nothing |
+| `unit/test_docs.py` | This page covers every class and function, and the links work |
+| `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
+
+## Other files
+
+| File | What it's for |
+|---|---|
+| `contracts/cadunico.yaml` | The demo's data contract. Illustrative, not legal advice |
+| `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
+| `specs/` | What was asked, how it was planned and the result of every check |
+| `DATA_NOTICE.md` | Why the data can't be real |
+| `AGENTS.md` | Rules for AI coding agents working on this repo |
+| `.github/workflows/ci.yml` | The four checks that run on every pull request |
+| `pyproject.toml`, `uv.lock` | Settings of the tools, and the exact version of every package |

@@ -44,7 +44,7 @@ Start only when `data_foundation` is `done`. Do them in order, one at a time. Ea
 - [ ] Write the sink with its single `MERGE`.
 - [ ] Write the evaluation and the report.
 - [ ] Connect everything in `auditor day1`.
-- [ ] Write README v1: what it does, diagram, how to run it, results, limitations.
+- [ ] Complete the README, started in `data_foundation`: results, limitations and the audit commands.
 - [ ] Write `docs/learning/day1.md`.
 
 **Done when:** every acceptance check in `validation.md` has been run and recorded.

@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "Audits a lakehouse with synthetic data against a data contract and the LGPD."
 requires-python = "==3.12.*"
 dependencies = [
-    "faker>=40.83.0",
+    "databricks-sdk>=0.179.0",
+    "google-cloud-storage>=3.18.2",
     "pydantic>=2.12",
+    "python-dotenv>=1.2.4",
     "pyyaml>=6.0",
 ]
 
@@ -42,3 +44,7 @@ exclude = ["*.md"]
 strict = true
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "google.cloud.*"
+ignore_missing_imports = true

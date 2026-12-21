@@ -58,7 +58,7 @@ def test_the_same_seed_and_size_give_identical_files(tmp_path: Path) -> None:
 
 
 def test_the_local_timezone_changes_nothing() -> None:
-    # Faker draws dates in the computer's timezone unless told otherwise.
+    # Date libraries often use the computer's timezone unless told otherwise.
     code = "from auditor.datagen.generate import generate; print(generate(42, 50))"
     outputs = [
         subprocess.run(
@@ -77,7 +77,7 @@ def test_every_operating_system_writes_the_same_bytes(tmp_path: Path) -> None:
     # If this fails after a deliberate change to the generator, update the value and run
     # `auditor reset` before loading, because Bronze skips file names it has already loaded.
     together = "".join(fingerprints(tmp_path, 42, 500).values())
-    expected = "180b5d43662d5edb3e8643f992408a0797650855085a1e4fad3b5fa796d937c4"
+    expected = "185a66a17929758c7e33cd61bd321c54fad33e7d604154c9e26de115c9bbafd2"
     assert hashlib.sha256(together.encode()).hexdigest() == expected
 
 

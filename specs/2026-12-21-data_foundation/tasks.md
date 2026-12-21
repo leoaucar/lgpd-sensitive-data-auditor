@@ -62,12 +62,12 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R4, R7, R8, R9, R10
 
-- [ ] Write `sql_runner.py` with the catalog guard.
-- [ ] Write the uploader: bucket, then Volume.
-- [ ] Write the SQL for setup, Bronze, vault, Silver and Gold.
-- [ ] Apply starting tags, masks and grants.
-- [ ] Write `load` and `reset`.
-- [ ] Write the integration tests.
+- [x] Write `sql_runner.py` with the catalog guard.
+- [x] Write the uploader: bucket, then Volume.
+- [x] Write the SQL for setup, Bronze, vault, Silver and Gold.
+- [x] Apply starting tags, masks and grants.
+- [x] Write `load` and `reset`.
+- [x] Write the integration tests.
 
 **Done when:** a second `load` changes no row counts, a tag and a mask added by hand survive it, and the restricted identity is refused on Bronze, Silver and the vault.
 
@@ -75,6 +75,20 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - HMAC or plain hash, and where the key lives.
 - Who the mask lets through, and why the profiler must be one of them.
 - Why Silver tables are never recreated.
+
+## T3b. Documentation
+
+**Covers:** R16. Added by the owner on 2026-12-21.
+
+- [x] Write `docs/architecture.md`: the design, the decisions and a study path.
+- [x] Write `docs/code-guide.md`: every script, class and function.
+- [x] Write `README.md`.
+- [x] Write the test that finds undocumented code and broken links.
+
+**Done when:** the test passes, and the README's commands work as written from a fresh clone.
+
+**REVIEW:**
+- The study path in `docs/architecture.md`: can you answer each question?
 
 ## Closing the spec
 

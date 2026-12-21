@@ -2,7 +2,7 @@
 
 - **Status:** implementing
 - **Created:** 2026-12-21
-- **Day:** 1, tasks T0–T3
+- **Day:** 1, tasks T0–T3 and T3b
 - **Depends on:** nothing
 - **Next spec:** `2026-12-21-deterministic_audit`
 
@@ -80,6 +80,7 @@ From an empty workspace, build a labelled synthetic lakehouse (Bronze, Silver, G
 ### Project
 - **R14. Portable core.** Code outside the adapters doesn't depend on Databricks or Google Cloud, except the uploader, whose only job is moving files between them.
 - **R15. CI on every pull request.** It checks style, types, unit tests, contracts, the import rule, the synthetic-data rules and secrets. A failed check blocks the merge.
+- **R16. Documented.** A README presents the project. A guide explains the architecture and every script, class and function, so that the owner can study and review them. Added by the owner during T3.
 
 ## Acceptance
 

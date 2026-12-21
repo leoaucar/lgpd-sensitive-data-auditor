@@ -69,10 +69,10 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 - **Alternative:** abstract base classes, which fail at runtime if a method is missing.
 - **Trade-off:** Python doesn't check a `Protocol` at runtime, so we need `mypy`.
 
-### Faker (dates and seeded choices only)
-- **Why:** convenient, repeatable random values.
-- **Alternative:** Python's `random` alone.
-- **Not used for CPFs:** Faker makes CPFs with valid check digits, and some could match a real person's number.
+### Python's `random` (synthetic data)
+- **Why:** a seeded `random.Random` gives repeatable values with no extra dependency.
+- **Alternative:** Faker. Dropped in T2: its dates depend on the computer's timezone, and it makes CPFs with valid check digits, some of which could match a real person's number.
+- **Trade-off:** we write the small helper functions ourselves.
 
 ### Client libraries
 - `databricks-sdk` for uploads and SQL, `google-cloud-storage` for the bucket, `google-genai` for Gemini (Day 2).
