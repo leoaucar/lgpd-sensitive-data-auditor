@@ -1,6 +1,6 @@
 # Spec: Agent enrichment
 
-- **Status:** approved
+- **Status:** implementing
 - **Created:** 2026-12-22
 - **Day:** 2, tasks T7–T9
 - **Depends on:** `2026-12-21-deterministic_audit`

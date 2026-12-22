@@ -1,0 +1,65 @@
+# Tasks: Agent enrichment
+
+Do them in order, one at a time. Each ends with its checks from `validation.md` and a list of its `REVIEW:` points.
+
+## T7. Policy and search
+
+**Covers:** R1, R2
+
+- [ ] Write `eval/policy_questions.yaml` with ten questions and their expected provisions, and commit it first.
+- [ ] Write `policy/lgpd.yaml` from the official text, and `policy/internal_policy.yaml`, labelled as invented.
+- [ ] Owner checks the LGPD text and the internal policy.
+- [ ] Write the loader and the search in `agent/policy.py`, with tests first.
+
+**Done when:** all ten questions return the expected provision in the top 3, and every article cited by the rules or a contract has an entry.
+
+**REVIEW:**
+- The policy text and its IDs.
+- How BM25 scores a text, and what it can't find.
+
+## T8. Tools, checks and limits
+
+**Covers:** R3, R6, R9, R11. No call uses the demo's findings yet.
+
+- [ ] Add `google-genai` and extend the import-rule test, first showing that it fails.
+- [ ] Separate the Google project and bucket settings.
+- [ ] Write the `LLMClient` and `LLMChat` interfaces, and the scripted fake for tests.
+- [ ] Write the tools, the checks and the budget, with tests first.
+- [ ] Write the Vertex adapter, with retries and automatic function calling off.
+- [ ] Confirm with one small real call whether the token count includes the tool descriptions, and record it.
+
+**Done when:** every rejection reason has a test, a hostile column name gains nothing, and a scripted agent that never stops is stopped by the budget and by the step limit.
+
+**REVIEW:**
+- Why a citation must have been retrieved in the same conversation.
+- How the budget stops a call before it is made.
+- Why column names are data.
+
+## T9. Agent loop, saving and comparison
+
+**Covers:** R4, R5, R7, R8, R10, R12, R13, R14, R15
+
+- [ ] Add the queue columns, the two tables and the grants, keeping existing rows and decisions.
+- [ ] Set `source` in the rules' `MERGE`, and make `evaluate` read only the rules' findings.
+- [ ] Write the two agent `MERGE` statements.
+- [ ] Replace the test that the restricted identity can't change the queue with the test in R5.
+- [ ] Write the prompt and the loop, using the library contract and the fake. Commit them.
+- [ ] Stop: owner approves the first real run on the demo.
+- [ ] Run `auditor explain --runs 3`, then `auditor compare`.
+- [ ] Update the README, architecture, code guide, `tech-stack.md`, and the commands and language rule in `AGENTS.md`.
+
+**Done when:** every acceptance check in `validation.md` has been run and recorded.
+
+**REVIEW:**
+- What the agent's `MERGE` statements may and may not change.
+- Which identity does what, and what a stolen agent password could do.
+- What the comparison proves, next to "flag everything".
+
+## Closing the spec
+
+- [ ] Run every check in `validation.md` at full size and record the real results.
+- [ ] Owner accepts, and the status becomes `done`.
+
+## If the day runs long
+
+Cut in this order: the internal policy down to three provisions, then the cost line in the report. Never cut the permission tests, the citation checks or the budget tests.
