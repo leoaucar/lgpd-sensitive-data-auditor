@@ -10,9 +10,9 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 
 | ID | Req. | Check | Type | Result |
 |---|---|---|---|---|
-| V1 | R1 | Every article in the rules' map and in each contract has a policy entry. IDs are unique, and the internal policy is labelled as invented | Unit | not run |
-| V2 | R1 | The owner has compared the LGPD entries with the official text | Manual | not run |
-| V3 | R2 | Each of the ten questions returns the expected provision in the top 3. Git shows the questions were committed before the search | Unit | not run |
+| V1 | R1 | Every article in the rules' map and in each contract has a policy entry. IDs are unique, and the internal policy is labelled as invented | Unit | pass, 2026-12-22 |
+| V2 | R1 | The owner has compared the LGPD entries with the official text | Manual | pass, 2026-12-22: accepted by the owner. A script also found all 75 provisions word for word in the source page |
+| V3 | R2 | Each of the ten questions returns the expected provision in the top 3. Git shows the questions were committed before the search | Unit | pass, 2026-12-22, after two changes to the search (see Deviations) |
 | V4 | R3 | The agent is offered exactly three read tools and one submit tool, and no tool accepts SQL | Unit | not run |
 | V5 | R3 | Every generated CPF is searched for in the new queue columns, `audit.agent_*`, the text sent to the model and the logs. None is found | Integration | not run |
 | V6 | R4 | As the restricted identity, reading each Bronze, Silver and vault table and every Gold table except the queue is refused. So is changing the inventory, the measurements or the audit runs | Integration | not run |
@@ -66,4 +66,6 @@ None. Any change after the first run on the demo is recorded here with its reaso
 
 ## Deviations
 
-None yet.
+- **Source of the law (T7):** the text comes from the Chamber of Deputies' updated version, because the Planalto site refused the connection. Both are official.
+- **One more field in the policy files:** `context` holds the opening text that an item depends on. The agent sees it, but the search ignores it.
+- **The search was changed twice to pass V3.** The first version found 8 of 10. Plurals are now matched with their singular, and the repeated opening text is ignored. No question was changed. Because of this, 10 of 10 flatters the search: on ten new questions, written afterwards and run once, it found 8 of 10. Both misses used other words than the law, such as "corretos" for "exatidão".

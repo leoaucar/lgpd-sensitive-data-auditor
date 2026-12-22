@@ -1,0 +1,211 @@
+# Provisions of the LGPD (Lei 13.709/2018) that the agent can search and cite.
+#
+# Copied word for word on 2026-12-22 from the updated text published by the Chamber of Deputies:
+# https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html
+# Left out: vetoed and revoked items, the notes about which law changed an item, and art. 13
+# except its paragraph 4. `context` is the opening text that an item depends on.
+#
+# REVIEW: a wrong word here becomes a wrong quote in the review queue. The official text rules.
+
+source: LGPD
+provisions:
+  - id: LGPD-art5-I
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'I - dado pessoal: informação relacionada a pessoa natural identificada ou identificável;'
+  - id: LGPD-art5-II
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'II - dado pessoal sensível: dado pessoal sobre origem racial ou étnica, convicção religiosa, opinião política, filiação a sindicato ou a organização de caráter religioso, filosófico ou político, dado referente à saúde ou à vida sexual, dado genético ou biométrico, quando vinculado a uma pessoa natural;'
+  - id: LGPD-art5-III
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'III - dado anonimizado: dado relativo a titular que não possa ser identificado, considerando a utilização de meios técnicos razoáveis e disponíveis na ocasião de seu tratamento;'
+  - id: LGPD-art5-IV
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'IV - banco de dados: conjunto estruturado de dados pessoais, estabelecido em um ou em vários locais, em suporte eletrônico ou físico;'
+  - id: LGPD-art5-V
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'V - titular: pessoa natural a quem se referem os dados pessoais que são objeto de tratamento;'
+  - id: LGPD-art5-VI
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'VI - controlador: pessoa natural ou jurídica, de direito público ou privado, a quem competem as decisões referentes ao tratamento de dados pessoais;'
+  - id: LGPD-art5-VII
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'VII - operador: pessoa natural ou jurídica, de direito público ou privado, que realiza o tratamento de dados pessoais em nome do controlador;'
+  - id: LGPD-art5-VIII
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'VIII - encarregado: pessoa indicada pelo controlador e operador para atuar como canal de comunicação entre o controlador, os titulares dos dados e a Agência Nacional de Proteção de Dados (ANPD);'
+  - id: LGPD-art5-IX
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'IX - agentes de tratamento: o controlador e o operador;'
+  - id: LGPD-art5-X
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'X - tratamento: toda operação realizada com dados pessoais, como as que se referem a coleta, produção, recepção, classificação, utilização, acesso, reprodução, transmissão, distribuição, processamento, arquivamento, armazenamento, eliminação, avaliação ou controle da informação, modificação, comunicação, transferência, difusão ou extração;'
+  - id: LGPD-art5-XI
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XI - anonimização: utilização de meios técnicos razoáveis e disponíveis no momento do tratamento, por meio dos quais um dado perde a possibilidade de associação, direta ou indireta, a um indivíduo;'
+  - id: LGPD-art5-XII
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XII - consentimento: manifestação livre, informada e inequívoca pela qual o titular concorda com o tratamento de seus dados pessoais para uma finalidade determinada;'
+  - id: LGPD-art5-XIII
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XIII - bloqueio: suspensão temporária de qualquer operação de tratamento, mediante guarda do dado pessoal ou do banco de dados;'
+  - id: LGPD-art5-XIV
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XIV - eliminação: exclusão de dado ou de conjunto de dados armazenados em banco de dados, independentemente do procedimento empregado;'
+  - id: LGPD-art5-XV
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XV - transferência internacional de dados: transferência de dados pessoais para país estrangeiro ou organismo internacional do qual o país seja membro;'
+  - id: LGPD-art5-XVI
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XVI - uso compartilhado de dados: comunicação, difusão, transferência internacional, interconexão de dados pessoais ou tratamento compartilhado de bancos de dados pessoais por órgãos e entidades públicos no cumprimento de suas competências legais, ou entre esses e entes privados, reciprocamente, com autorização específica, para uma ou mais modalidades de tratamento permitidas por esses entes públicos, ou entre entes privados;'
+  - id: LGPD-art5-XVII
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XVII - relatório de impacto à proteção de dados pessoais: documentação do controlador que contém a descrição dos processos de tratamento de dados pessoais que podem gerar riscos às liberdades civis e aos direitos fundamentais, bem como medidas, salvaguardas e mecanismos de mitigação de risco;'
+  - id: LGPD-art5-XVIII
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XVIII - órgão de pesquisa: órgão ou entidade da administração pública direta ou indireta ou pessoa jurídica de direito privado sem fins lucrativos legalmente constituída sob as leis brasileiras, com sede e foro no País, que inclua em sua missão institucional ou em seu objetivo social ou estatutário a pesquisa básica ou aplicada de caráter histórico, científico, tecnológico ou estatístico; e'
+  - id: LGPD-art5-XIX
+    context: 'Art. 5º Para os fins desta Lei, considera-se:'
+    text: 'XIX - autoridade nacional: entidade da administração pública responsável por zelar, implementar e fiscalizar o cumprimento desta Lei em todo o território nacional.'
+  - id: LGPD-art6-I
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'I - finalidade: realização do tratamento para propósitos legítimos, específicos, explícitos e informados ao titular, sem possibilidade de tratamento posterior de forma incompatível com essas finalidades;'
+  - id: LGPD-art6-II
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'II - adequação: compatibilidade do tratamento com as finalidades informadas ao titular, de acordo com o contexto do tratamento;'
+  - id: LGPD-art6-III
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'III - necessidade: limitação do tratamento ao mínimo necessário para a realização de suas finalidades, com abrangência dos dados pertinentes, proporcionais e não excessivos em relação às finalidades do tratamento de dados;'
+  - id: LGPD-art6-IV
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'IV - livre acesso: garantia, aos titulares, de consulta facilitada e gratuita sobre a forma e a duração do tratamento, bem como sobre a integralidade de seus dados pessoais;'
+  - id: LGPD-art6-V
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'V - qualidade dos dados: garantia, aos titulares, de exatidão, clareza, relevância e atualização dos dados, de acordo com a necessidade e para o cumprimento da finalidade de seu tratamento;'
+  - id: LGPD-art6-VI
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'VI - transparência: garantia, aos titulares, de informações claras, precisas e facilmente acessíveis sobre a realização do tratamento e os respectivos agentes de tratamento, observados os segredos comercial e industrial;'
+  - id: LGPD-art6-VII
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'VII - segurança: utilização de medidas técnicas e administrativas aptas a proteger os dados pessoais de acessos não autorizados e de situações acidentais ou ilícitas de destruição, perda, alteração, comunicação ou difusão;'
+  - id: LGPD-art6-VIII
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'VIII - prevenção: adoção de medidas para prevenir a ocorrência de danos em virtude do tratamento de dados pessoais;'
+  - id: LGPD-art6-IX
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'IX - não discriminação: impossibilidade de realização do tratamento para fins discriminatórios ilícitos ou abusivos;'
+  - id: LGPD-art6-X
+    context: 'Art. 6º As atividades de tratamento de dados pessoais deverão observar a boa-fé e os seguintes princípios:'
+    text: 'X- responsabilização e prestação de contas: demonstração, pelo agente, da adoção de medidas eficazes e capazes de comprovar a observância e o cumprimento das normas de proteção de dados pessoais e, inclusive, da eficácia dessas medidas.'
+  - id: LGPD-art7-I
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'I - mediante o fornecimento de consentimento pelo titular;'
+  - id: LGPD-art7-II
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'II - para o cumprimento de obrigação legal ou regulatória pelo controlador;'
+  - id: LGPD-art7-III
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'III - pela administração pública, para o tratamento e uso compartilhado de dados necessários à execução de políticas públicas previstas em leis e regulamentos ou respaldadas em contratos, convênios ou instrumentos congêneres, observadas as disposições do Capítulo IV desta Lei;'
+  - id: LGPD-art7-IV
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'IV - para a realização de estudos por órgão de pesquisa, garantida, sempre que possível, a anonimização dos dados pessoais;'
+  - id: LGPD-art7-V
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'V - quando necessário para a execução de contrato ou de procedimentos preliminares relacionados a contrato do qual seja parte o titular, a pedido do titular dos dados;'
+  - id: LGPD-art7-VI
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'VI - para o exercício regular de direitos em processo judicial, administrativo ou arbitral, esse último nos termos da Lei nº 9.307, de 23 de setembro de 1996 (Lei de Arbitragem);'
+  - id: LGPD-art7-VII
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'VII - para a proteção da vida ou da incolumidade física do titular ou de terceiro;'
+  - id: LGPD-art7-VIII
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'VIII - para a tutela da saúde, exclusivamente, em procedimento realizado por profissionais de saúde, serviços de saúde ou autoridade sanitária;'
+  - id: LGPD-art7-IX
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'IX - quando necessário para atender aos interesses legítimos do controlador ou de terceiro, exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais; ou'
+  - id: LGPD-art7-X
+    context: 'Art. 7º O tratamento de dados pessoais somente poderá ser realizado nas seguintes hipóteses:'
+    text: 'X - para a proteção do crédito, inclusive quanto ao disposto na legislação pertinente.'
+  - id: LGPD-art7-par3
+    text: '§ 3º O tratamento de dados pessoais cujo acesso é público deve considerar a finalidade, a boa-fé e o interesse público que justificaram sua disponibilização.'
+  - id: LGPD-art7-par4
+    text: '§ 4º É dispensada a exigência do consentimento previsto no caput deste artigo para os dados tornados manifestamente públicos pelo titular, resguardados os direitos do titular e os princípios previstos nesta Lei.'
+  - id: LGPD-art7-par5
+    text: '§ 5º O controlador que obteve o consentimento referido no inciso I do caput deste artigo que necessitar comunicar ou compartilhar dados pessoais com outros controladores deverá obter consentimento específico do titular para esse fim, ressalvadas as hipóteses de dispensa do consentimento previstas nesta Lei.'
+  - id: LGPD-art7-par6
+    text: '§ 6º A eventual dispensa da exigência do consentimento não desobriga os agentes de tratamento das demais obrigações previstas nesta Lei, especialmente da observância dos princípios gerais e da garantia dos direitos do titular.'
+  - id: LGPD-art7-par7
+    text: '§ 7º O tratamento posterior dos dados pessoais a que se referem os §§ 3º e 4º deste artigo poderá ser realizado para novas finalidades, desde que observados os propósitos legítimos e específicos para o novo tratamento e a preservação dos direitos do titular, assim como os fundamentos e os princípios previstos nesta Lei.'
+  - id: LGPD-art11-I
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses:'
+    text: 'I - quando o titular ou seu responsável legal consentir, de forma específica e destacada, para finalidades específicas;'
+  - id: LGPD-art11-II
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses:'
+    text: 'II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+  - id: LGPD-art11-II-a
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'a) cumprimento de obrigação legal ou regulatória pelo controlador;'
+  - id: LGPD-art11-II-b
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'b) tratamento compartilhado de dados necessários à execução, pela administração pública, de políticas públicas previstas em leis ou regulamentos;'
+  - id: LGPD-art11-II-c
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'c) realização de estudos por órgão de pesquisa, garantida, sempre que possível, a anonimização dos dados pessoais sensíveis;'
+  - id: LGPD-art11-II-d
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'd) exercício regular de direitos, inclusive em contrato e em processo judicial, administrativo e arbitral, este último nos termos da Lei nº 9.307, de 23 de setembro de 1996 (Lei de Arbitragem);'
+  - id: LGPD-art11-II-e
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'e) proteção da vida ou da incolumidade física do titular ou de terceiro;'
+  - id: LGPD-art11-II-f
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'f) tutela da saúde, exclusivamente, em procedimento realizado por profissionais de saúde, serviços de saúde ou autoridade sanitária; ou'
+  - id: LGPD-art11-II-g
+    context: 'Art. 11. O tratamento de dados pessoais sensíveis somente poderá ocorrer nas seguintes hipóteses: II - sem fornecimento de consentimento do titular, nas hipóteses em que for indispensável para:'
+    text: 'g) garantia da prevenção à fraude e à segurança do titular, nos processos de identificação e autenticação de cadastro em sistemas eletrônicos, resguardados os direitos mencionados no art. 9º desta Lei e exceto no caso de prevalecerem direitos e liberdades fundamentais do titular que exijam a proteção dos dados pessoais.'
+  - id: LGPD-art11-par1
+    text: '§ 1º Aplica-se o disposto neste artigo a qualquer tratamento de dados pessoais que revele dados pessoais sensíveis e que possa causar dano ao titular, ressalvado o disposto em legislação específica.'
+  - id: LGPD-art11-par2
+    text: '§ 2º Nos casos de aplicação do disposto nas alíneas "a" e "b" do inciso II do caput deste artigo pelos órgãos e pelas entidades públicas, será dada publicidade à referida dispensa de consentimento, nos termos do inciso I do caput do art. 23 desta Lei.'
+  - id: LGPD-art11-par3
+    text: '§ 3º A comunicação ou o uso compartilhado de dados pessoais sensíveis entre controladores com objetivo de obter vantagem econômica poderá ser objeto de vedação ou de regulamentação por parte da autoridade nacional, ouvidos os órgãos setoriais do Poder Público, no âmbito de suas competências.'
+  - id: LGPD-art11-par4
+    text: '§ 4º É vedada a comunicação ou o uso compartilhado entre controladores de dados pessoais sensíveis referentes à saúde com objetivo de obter vantagem econômica, exceto nas hipóteses relativas a prestação de serviços de saúde, de assistência farmacêutica e de assistência à saúde, desde que observado o § 5º deste artigo, incluídos os serviços auxiliares de diagnose e terapia, em benefício dos interesses dos titulares de dados, e para permitir: I - a portabilidade de dados quando solicitada pelo titular; ou II - as transações financeiras e administrativas resultantes do uso e da prestação dos serviços de que trata este parágrafo.'
+  - id: LGPD-art11-par5
+    text: '§ 5º É vedado às operadoras de planos privados de assistência à saúde o tratamento de dados de saúde para a prática de seleção de riscos na contratação de qualquer modalidade, assim como na contratação e exclusão de beneficiários.'
+  - id: LGPD-art12
+    text: 'Art. 12. Os dados anonimizados não serão considerados dados pessoais para os fins desta Lei, salvo quando o processo de anonimização ao qual foram submetidos for revertido, utilizando exclusivamente meios próprios, ou quando, com esforços razoáveis, puder ser revertido.'
+  - id: LGPD-art12-par1
+    text: '§ 1º A determinação do que seja razoável deve levar em consideração fatores objetivos, tais como custo e tempo necessários para reverter o processo de anonimização, de acordo com as tecnologias disponíveis, e a utilização exclusiva de meios próprios.'
+  - id: LGPD-art12-par2
+    text: '§ 2º Poderão ser igualmente considerados como dados pessoais, para os fins desta Lei, aqueles utilizados para formação do perfil comportamental de determinada pessoa natural, se identificada.'
+  - id: LGPD-art12-par3
+    text: '§ 3º A autoridade nacional poderá dispor sobre padrões e técnicas utilizados em processos de anonimização e realizar verificações acerca de sua segurança, ouvido o Conselho Nacional de Proteção de Dados Pessoais.'
+  - id: LGPD-art13-par4
+    text: '§ 4º Para os efeitos deste artigo, a pseudonimização é o tratamento por meio do qual um dado perde a possibilidade de associação, direta ou indireta, a um indivíduo, senão pelo uso de informação adicional mantida separadamente pelo controlador em ambiente controlado e seguro.'
+  - id: LGPD-art23
+    text: 'Art. 23. O tratamento de dados pessoais pelas pessoas jurídicas de direito público referidas no parágrafo único do art. 1º da Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação), deverá ser realizado para o atendimento de sua finalidade pública, na persecução do interesse público, com o objetivo de executar as competências legais ou cumprir as atribuições legais do serviço público, desde que:'
+  - id: LGPD-art23-I
+    context: 'Art. 23. O tratamento de dados pessoais pelas pessoas jurídicas de direito público referidas no parágrafo único do art. 1º da Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação), deverá ser realizado para o atendimento de sua finalidade pública, na persecução do interesse público, com o objetivo de executar as competências legais ou cumprir as atribuições legais do serviço público, desde que:'
+    text: 'I - sejam informadas as hipóteses em que, no exercício de suas competências, realizam o tratamento de dados pessoais, fornecendo informações claras e atualizadas sobre a previsão legal, a finalidade, os procedimentos e as práticas utilizadas para a execução dessas atividades, em veículos de fácil acesso, preferencialmente em seus sítios eletrônicos;'
+  - id: LGPD-art23-III
+    context: 'Art. 23. O tratamento de dados pessoais pelas pessoas jurídicas de direito público referidas no parágrafo único do art. 1º da Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação), deverá ser realizado para o atendimento de sua finalidade pública, na persecução do interesse público, com o objetivo de executar as competências legais ou cumprir as atribuições legais do serviço público, desde que:'
+    text: 'III - seja indicado um encarregado quando realizarem operações de tratamento de dados pessoais, nos termos do art. 39 desta Lei; e'
+  - id: LGPD-art23-par1
+    text: '§ 1º A autoridade nacional poderá dispor sobre as formas de publicidade das operações de tratamento.'
+  - id: LGPD-art23-par2
+    text: '§ 2º O disposto nesta Lei não dispensa as pessoas jurídicas mencionadas no caput deste artigo de instituir as autoridades de que trata a Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação).'
+  - id: LGPD-art23-par3
+    text: '§ 3º Os prazos e procedimentos para exercício dos direitos do titular perante o Poder Público observarão o disposto em legislação específica, em especial as disposições constantes da Lei nº 9.507, de 12 de novembro de 1997 (Lei do Habeas Data), da Lei nº 9.784, de 29 de janeiro de 1999 (Lei Geral do Processo Administrativo), e da Lei nº 12.527, de 18 de novembro de 2011 (Lei de Acesso à Informação).'
+  - id: LGPD-art23-par4
+    text: '§ 4º Os serviços notariais e de registro exercidos em caráter privado, por delegação do Poder Público, terão o mesmo tratamento dispensado às pessoas jurídicas referidas no caput deste artigo, nos termos desta Lei.'
+  - id: LGPD-art23-par5
+    text: '§ 5º Os órgãos notariais e de registro devem fornecer acesso aos dados por meio eletrônico para a administração pública, tendo em vista as finalidades de que trata o caput deste artigo.'
+  - id: LGPD-art37
+    text: 'Art. 37. O controlador e o operador devem manter registro das operações de tratamento de dados pessoais que realizarem, especialmente quando baseado no legítimo interesse.'
+  - id: LGPD-art46
+    text: 'Art. 46. Os agentes de tratamento devem adotar medidas de segurança, técnicas e administrativas aptas a proteger os dados pessoais de acessos não autorizados e de situações acidentais ou ilícitas de destruição, perda, alteração, comunicação ou qualquer forma de tratamento inadequado ou ilícito.'
+  - id: LGPD-art46-par1
+    text: '§ 1º A autoridade nacional poderá dispor sobre padrões técnicos mínimos para tornar aplicável o disposto no caput deste artigo, considerados a natureza das informações tratadas, as características específicas do tratamento e o estado atual da tecnologia, especialmente no caso de dados pessoais sensíveis, assim como os princípios previstos no caput do art. 6º desta Lei.'
+  - id: LGPD-art46-par2
+    text: '§ 2º As medidas de que trata o caput deste artigo deverão ser observadas desde a fase de concepção do produto ou do serviço até a sua execução.'

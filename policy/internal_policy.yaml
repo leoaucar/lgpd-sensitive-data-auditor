@@ -1,0 +1,24 @@
+# INVENTED internal policy, written for this demo. It belongs to no real organization, and it is
+# not legal advice.
+#
+# REVIEW: these rules describe what the contract already requires. They must never hint at a
+# planted problem, or the comparison between the rules and the agent would prove nothing.
+
+source: Política interna fictícia
+provisions:
+  - id: INT-01
+    text: Toda coluna com dados pessoais deve estar declarada no contrato de dados, com classificação, finalidade, base legal e camadas permitidas.
+  - id: INT-02
+    text: Quando uma coluna não declarada parecer conter dados pessoais, o responsável pelos dados deve verificar o conteúdo e decidir entre declarar a coluna no contrato ou removê-la.
+  - id: INT-03
+    text: Identificadores diretos, como CPF e NIS, só podem existir na camada Bronze e no cofre. Nas demais camadas, usa-se um token.
+  - id: INT-04
+    text: O token do CPF deve ser gerado por HMAC com chave secreta. Um hash simples, sem chave, não protege o CPF, porque pode ser revertido testando todos os números possíveis.
+  - id: INT-05
+    text: Na camada Silver, toda coluna com dados pessoais deve ter a etiqueta de classificação, e toda coluna sensível deve ter também uma máscara.
+  - id: INT-06
+    text: Nas tabelas agregadas da camada Gold, cada grupo deve ter no mínimo 10 pessoas. Grupos menores devem ser omitidos ou reunidos em categorias mais amplas.
+  - id: INT-07
+    text: Campos de texto livre não devem conter CPF, telefone nem outros identificadores. Quando isso ocorrer, os identificadores devem ser removidos do texto e a origem do preenchimento deve ser corrigida.
+  - id: INT-08
+    text: O contrato de dados deve refletir as tabelas reais. Uma coluna declarada que não existe mais deve ser retirada do contrato ou restaurada na tabela.

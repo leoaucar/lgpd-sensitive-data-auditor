@@ -6,10 +6,10 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R1, R2
 
-- [ ] Write `eval/policy_questions.yaml` with ten questions and their expected provisions, and commit it first.
-- [ ] Write `policy/lgpd.yaml` from the official text, and `policy/internal_policy.yaml`, labelled as invented.
-- [ ] Owner checks the LGPD text and the internal policy.
-- [ ] Write the loader and the search in `agent/policy.py`, with tests first.
+- [x] Write `eval/policy_questions.yaml` with ten questions and their expected provisions, and commit it first.
+- [x] Write `policy/lgpd.yaml` from the official text, and `policy/internal_policy.yaml`, labelled as invented.
+- [x] Owner checks the LGPD text and the internal policy.
+- [x] Write the loader and the search in `agent/policy.py`, with tests first.
 
 **Done when:** all ten questions return the expected provision in the top 3, and every article cited by the rules or a contract has an entry.
 

@@ -4,7 +4,7 @@ Every file, class and function, with what it does and why it exists. For the big
 
 Names that start with `_` are internal: only their own file uses them. A unit test checks that no class or function is missing from this page.
 
-**Contents:** [Commands](#commands-srcauditorclipy) · [Settings](#settings-srcauditorconfigpy) · [Core](#core-srcauditorcore) · [Synthetic data](#synthetic-data-srcauditordatagen) · [Moving files](#moving-files-srcauditoringestuploadpy) · [Databricks](#databricks-srcauditoradaptersdatabricks) · [SQL](#sql-files-sql) · [Platform check](#platform-check-scriptsplatform_checkpy) · [Tests](#tests) · [Other files](#other-files)
+**Contents:** [Commands](#commands-srcauditorclipy) · [Settings](#settings-srcauditorconfigpy) · [Core](#core-srcauditorcore) · [Agent](#agent-srcauditoragent) · [Synthetic data](#synthetic-data-srcauditordatagen) · [Moving files](#moving-files-srcauditoringestuploadpy) · [Databricks](#databricks-srcauditoradaptersdatabricks) · [SQL](#sql-files-sql) · [Platform check](#platform-check-scriptsplatform_checkpy) · [Tests](#tests) · [Other files](#other-files)
 
 ---
 
@@ -173,6 +173,26 @@ Both numbers end in check digits computed from the others, so a typo can be noti
 | `is_officially_valid` | True if the number could be a real CPF **or** a real NIS |
 
 **Worth knowing:** nine digits have exactly one valid pair of check digits. Adding 1 to each always gives another pair, so a demo CPF can't be valid.
+
+---
+
+## Agent: `src/auditor/agent/`
+
+Being built, in the spec `agent_enrichment`. No command uses it yet.
+
+### `policy.py`: the policy it can cite, and the search
+
+| Name | What it does |
+|---|---|
+| `Provision` | One article, item or paragraph, with its ID, its source and the opening text it depends on |
+| `load_policy` | Reads both policy files, and refuses an ID used twice |
+| `words` | Splits a text into plain words: no accents, capitals, plurals or common words |
+| `_singular` | Turns the usual Portuguese plurals into the singular |
+| `PolicySearch` | Counts the words of every provision once, then answers questions |
+| `PolicySearch.search` | The three best provisions, or none if no word matches |
+| `PolicySearch._score` | BM25: rare words count more, repeated words help less, long texts get no advantage |
+
+**Worth knowing:** only the same word matches. A question about "salário" won't find a text about "renda".
 
 ---
 
@@ -375,6 +395,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
 | `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
+| `unit/test_policy.py` | Every cited article has its text, and ten questions find the right provision |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
@@ -388,6 +409,9 @@ A standalone script that tested each uncertain platform feature before anything 
 |---|---|
 | `contracts/cadunico.yaml` | The demo's data contract. Illustrative, not legal advice |
 | `policy/rule_article_map.yaml` | Which LGPD article each kind of finding cites. Illustrative, not legal advice |
+| `policy/lgpd.yaml` | The LGPD provisions the agent can cite, copied from the official text |
+| `policy/internal_policy.yaml` | An invented internal policy for the demo |
+| `eval/policy_questions.yaml` | Ten questions that test the policy search, written before it |
 | `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
 | `eval/reports/day1.md` | The latest score, written by `auditor evaluate` |
 | `docs/learning/` | What was learned each day, with interview questions |
