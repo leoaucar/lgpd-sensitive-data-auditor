@@ -17,7 +17,9 @@ The entry point. `uv run auditor ...` calls `main`.
 | `main` | Reads the command line and runs one command. `day1` is `generate`, `load`, `audit` and `evaluate`, in order. Known errors end with one clear line instead of a traceback |
 | `write_dataset` | Generates the data, writes the CSV files and prints how many rows each has |
 | `load` | The whole path from CSV to Gold: checks the files and settings, sets up Databricks, uploads and builds. Returns the row count of each table |
-| `audit` | Measures Silver and Gold, compares them with the contracts and fills the review queue |
+| `audit` | Runs one audit from your computer, signed in through the browser |
+| `run_audit` | The audit itself: measures Silver and Gold, compares them with the contracts and fills the review queue. The weekly job calls it too |
+| `deploy` | Saves the job's settings, then lets the Databricks tool create or update the job from `databricks.yml` |
 | `measure` | Reads the inventory and protections of one contract's tables, then measures up to four tables at a time |
 | `attempt` | Inside `measure`: measures one table, and turns a failure into its error class so the others continue |
 | `Measurements` | What `measure` returns: columns, protections, profiles, and the tables that failed |
@@ -51,6 +53,12 @@ The entry point. `uv run auditor ...` calls `main`.
 | `required` | Inside `load_settings`: returns one setting, or stops and names it |
 | `check_google_login` | Stops unless the Google login belongs to this project |
 | `_is_github_login` | Accepts the short-lived login that GitHub gets, and refuses any stored key |
+
+---
+
+## The weekly job: `src/auditor/job.py`
+
+`main` is what Databricks runs. It refuses any parameter, then does the same audit as `auditor audit`.
 
 ---
 
@@ -406,6 +414,8 @@ The one module in the package, outside the adapters, that may import platform co
 | `run_audit_job` | Finds the job by its name, starts it without parameters and waits. Too slow, it is cancelled |
 | `_is_over` | Whether a run ended, well or not |
 | `JobFailed` | The job didn't start or didn't end well. It holds only the kind of error |
+| `save_job_settings` | Keeps the warehouse ID and the restricted identity's ID in the owner's secret scope |
+| `connect_inside_job` | Inside Databricks: signs in as the owner of the job and reads those two IDs with `read` |
 
 ### `agent_store.py`: what the agent reads and saves
 
@@ -554,6 +564,12 @@ A standalone script that tested each uncertain platform feature before anything 
 
 ---
 
+## The package: `scripts/build_hook.py`
+
+The job has no repo, so the wheel carries the contracts, the policy, the SQL and the commit. `CommitHook.initialize` runs when a wheel is built, and adds the commit as a `VERSION` file.
+
+---
+
 ## Tests
 
 `uv run pytest tests/unit` needs no network and no login. `uv run pytest tests/integration` needs Databricks and runs only on the owner's machine.
@@ -576,6 +592,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_agent.py` | The tools, each reason to reject, a hostile column name, and every limit |
 | `unit/test_agent_run.py` | A whole run with a fake model, the prompt, what may be saved, and the comparison |
 | `unit/test_inspection.py` | The weekly run: when an issue opens, what it may say, that it opens once, and how a failure is told |
+| `unit/test_deployment.py` | The wheel has every file, the job installs the locked versions and refuses parameters, and the workflow can't start from a pull request |
 | `unit/test_vertex_adapter.py` | No hidden calls to Gemini, no message in an error, and replies sent back unchanged |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
@@ -605,4 +622,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `DATA_NOTICE.md` | Why the data can't be real |
 | `AGENTS.md` | Rules for AI coding agents working on this repo |
 | `.github/workflows/ci.yml` | The four checks that run on every pull request |
+| `.github/workflows/inspection.yml` | The weekly inspection. For now it only starts by hand |
+| `databricks.yml` | The weekly job: what runs, with which packages, and who may start it |
+| `job-requirements.txt` | The exact package versions for that job, taken from `uv.lock` |
 | `pyproject.toml`, `uv.lock` | Settings of the tools, and the exact version of every package |

@@ -1,14 +1,21 @@
-"""Starts the audit job as the restricted identity, and waits for it."""
+"""The weekly audit job: starting it from outside, and what it needs to run inside Databricks."""
 
+import base64
 import time
 
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.errors.base import DatabricksError
 from databricks.sdk.service.jobs import Run, RunResultState
 
+from auditor.adapters.databricks.lakehouse import SECRET_SCOPE, Lakehouse
+from auditor.adapters.databricks.sql_runner import SqlRunner
+from auditor.config import Settings
+
 JOB_NAME = "lgpd-auditor-weekly-audit"
 MAX_SECONDS = 1_200
 WAIT_SECONDS = 10
+WAREHOUSE = "job_warehouse_id"
+RESTRICTED = "job_restricted_client_id"
 
 
 class JobFailed(Exception):
@@ -40,3 +47,25 @@ def _is_over(run: Run) -> bool:
     """Tell whether a run ended, well or not."""
     state = run.state.life_cycle_state if run.state else None
     return state is not None and state.value in ("TERMINATED", "SKIPPED", "INTERNAL_ERROR")
+
+
+def save_job_settings(client: WorkspaceClient, settings: Settings) -> None:
+    """Keep the two IDs that the job needs where only the owner can read them."""
+    # REVIEW: they aren't secret. They are here because whoever starts a job can change its
+    # parameters, and the restricted identity must not choose who gets permissions.
+    for key, value in (
+        (WAREHOUSE, settings.warehouse_id),
+        (RESTRICTED, settings.restricted_client_id),
+    ):
+        client.secrets.put_secret(SECRET_SCOPE, key, string_value=value)
+
+
+def connect_inside_job() -> tuple[SqlRunner, Lakehouse]:
+    """Sign in as whoever the job runs as, which is the owner. There is no login to pass in."""
+    client = WorkspaceClient()
+
+    def read(key: str) -> str:
+        return base64.b64decode(client.secrets.get_secret(SECRET_SCOPE, key).value or "").decode()
+
+    runner = SqlRunner(client, read(WAREHOUSE))
+    return runner, Lakehouse(client, runner, read(RESTRICTED))

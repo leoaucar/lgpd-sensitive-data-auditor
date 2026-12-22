@@ -44,7 +44,8 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 - [x] Add `explain --missing`.
 - [x] Write the issue's text in `core/notice.py`, with tests for hostile names, then the GitHub adapter.
-- [ ] Write the job, `auditor inspect` and the workflow, without a schedule.
+- [x] Write the job, `auditor inspect` and the workflow, without a schedule.
+- [ ] Create the real job, and run V12 and V13 on it.
 - [ ] Stop: the owner approves the pull request that puts the workflow on `main`.
 - [ ] Start one run by hand, repeat it, and run it once with a broken Google login.
 - [ ] Switch on the schedule, once the owner confirms the spend cap.

@@ -1,0 +1,51 @@
+# The weekly audit as a Databricks job. `uv run auditor deploy` creates or updates it.
+bundle:
+  name: lgpd-auditor
+
+variables:
+  restricted_client_id:
+    description: The identity that GitHub uses. It comes from .env and isn't written here.
+
+# The wheel has the contracts, policy and SQL inside, so only the package list is uploaded with it.
+sync:
+  exclude: ["**"]
+  include: [job-requirements.txt]
+
+artifacts:
+  auditor:
+    type: whl
+    build: uv build --wheel
+    dynamic_version: true # otherwise Databricks may keep using an older wheel
+
+resources:
+  jobs:
+    weekly_audit:
+      name: lgpd-auditor-weekly-audit
+      description: SYNTHETIC DATA ONLY. Measures Silver and Gold, and fills the review queue.
+      # No schedule here: GitHub starts it, because GitHub also tells people the result.
+      max_concurrent_runs: 1
+      timeout_seconds: 900
+      queue:
+        enabled: true # a second run waits for the first
+      # REVIEW: the job runs as the person who deploys it. Whoever starts it can't change that.
+      # CAN_MANAGE_RUN can start and cancel a run, but not edit the job or its permissions.
+      permissions:
+        - level: CAN_MANAGE_RUN
+          service_principal_name: ${var.restricted_client_id}
+      tasks:
+        - task_key: audit
+          environment_key: default
+          python_wheel_task:
+            package_name: lgpd_sensitive_data_auditor
+            entry_point: audit-job
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4" # Python 3.12
+            dependencies:
+              - ./dist/*.whl
+              - -r ${workspace.file_path}/job-requirements.txt
+
+targets:
+  demo:
+    default: true

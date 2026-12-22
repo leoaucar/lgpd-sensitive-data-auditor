@@ -17,7 +17,7 @@ from auditor.adapters.databricks.agent_store import (
     read_unexplained,
 )
 from auditor.adapters.databricks.history import read_history
-from auditor.adapters.databricks.job import JobFailed, run_audit_job
+from auditor.adapters.databricks.job import JobFailed, run_audit_job, save_job_settings
 from auditor.adapters.databricks.lakehouse import SCHEMAS, VOLUME, Lakehouse, WrongDataset
 from auditor.adapters.databricks.metadata import DatabricksMetadata
 from auditor.adapters.databricks.profiler import DatabricksProfiler
@@ -127,6 +127,7 @@ def main() -> None:
     how_much.add_argument(
         "--missing", action="store_true", help="only findings of the rules with no explanation"
     )
+    commands.add_parser("deploy", help="create or update the weekly job on Databricks")
     commands.add_parser("inspect", help="start the weekly audit job on Databricks and wait")
     notifying = commands.add_parser("notify", help="open a GitHub issue if something needs it")
     for step in ("audit", "explain"):
@@ -162,6 +163,8 @@ def main() -> None:
                 explain_missing()
             else:
                 explain_with_gemini(args.runs)
+        if args.command == "deploy":
+            deploy()
         if args.command == "inspect":
             run_audit_job(restricted_client(load_settings(google=False)))
             print("The audit job finished.")
@@ -217,13 +220,18 @@ def load(seed: int, people: int, folder: Path, source: str) -> dict[str, int]:
 
 
 def audit() -> AuditResult:
-    """Measure the audited layers, compare them with the contracts and fill the review queue."""
-    contracts = load_contracts(CONTRACTS)
-    articles = load_articles(ARTICLES)
+    """Run one audit from this computer, signed in as the owner through the browser."""
     settings = load_settings(google=False)
     client = owner_client(settings)
     runner = SqlRunner(client, settings.warehouse_id)
-    Lakehouse(client, runner, settings.restricted_client_id).set_up_audit()
+    return run_audit(runner, Lakehouse(client, runner, settings.restricted_client_id))
+
+
+def run_audit(runner: SqlRunner, lakehouse: Lakehouse) -> AuditResult:
+    """Measure the audited layers, compare them with the contracts and fill the review queue."""
+    contracts = load_contracts(CONTRACTS)
+    articles = load_articles(ARTICLES)
+    lakehouse.set_up_audit()
 
     run_id = uuid4().hex
     log = AuditLog(runner, run_id)
@@ -482,9 +490,27 @@ def measure(runner: SqlRunner, contract: Contract, run_id: str) -> Measurements:
 
 def git_sha() -> str:
     """Return the version of the code that is running, marked if it has unsaved changes."""
+    if (ROOT / "VERSION").is_file():
+        return (ROOT / "VERSION").read_text(encoding="utf-8").strip()  # packed with the job
     command = ["git", "describe", "--always", "--abbrev=40", "--exclude=*", "--dirty"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     return result.stdout.strip() or "unknown"
+
+
+def deploy() -> None:
+    """Create or update the weekly job. Needs one `databricks auth login` before the first time."""
+    settings = load_settings(google=False)
+    save_job_settings(owner_client(settings), settings)
+    environment = {
+        **os.environ,
+        "DATABRICKS_HOST": settings.databricks_host,
+        "BUNDLE_VAR_restricted_client_id": settings.restricted_client_id,
+    }
+    done = subprocess.run(
+        ["databricks", "bundle", "deploy"], cwd=ROOT, env=environment, check=False
+    )
+    if done.returncode:
+        sys.exit("Stopped. The job was not deployed.")
 
 
 def reset() -> None:

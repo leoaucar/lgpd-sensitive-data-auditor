@@ -7,7 +7,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]
+_REPO = Path(__file__).resolve().parents[2]
+# Installed from a wheel there is no repo, and the contracts, policy and SQL are inside the package.
+_PACKED = Path(__file__).resolve().parent / "_repo"
+ROOT = _PACKED if _PACKED.is_dir() else _REPO
 CATALOG = "lgpd_demo_synthetic"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 
