@@ -74,6 +74,7 @@ def test_every_sql_file_is_used_and_has_its_values() -> None:
     tables = [table for step in [BRONZE, *AFTER_BRONZE] for table in step]
     expected = {SQL / "setup" / "setup.sql"}
     expected |= {SQL / "audit" / "tables.sql", SQL / "audit" / "functions.sql"}
+    expected |= {SQL / "audit" / "agent.sql"}
     for table in tables:
         schema, name = table.split(".")
         expected |= {SQL / schema / f"{name}.create.sql", SQL / schema / f"{name}.load.sql"}
@@ -136,6 +137,21 @@ def test_google_settings_are_only_needed_for_the_bucket(
     assert load_settings(google=False, env_file=file).bucket == ""
     with pytest.raises(ConfigError, match="GOOGLE_CLOUD_PROJECT is missing"):
         load_settings(google=True, env_file=file)
+
+
+def test_gemini_needs_the_project_but_no_bucket(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "environ", {})
+    file = tmp_path / "test.env"
+    names = ["DATABRICKS_HOST", "DATABRICKS_WAREHOUSE_ID", "GOOGLE_CLOUD_PROJECT"]
+    names += ["RESTRICTED_CLIENT_ID", "RESTRICTED_CLIENT_SECRET"]
+    file.write_text("".join(f"{name}=x\n" for name in names), encoding="utf-8")
+    settings = load_settings(google=True, env_file=file)
+    assert (settings.google_project, settings.bucket) == ("x", "")
+    assert settings.gemini_model == "gemini-3.5-flash-lite"
+    with pytest.raises(ConfigError, match="GCS_BUCKET is missing"):
+        load_settings(google=True, bucket=True, env_file=file)
 
 
 def test_a_google_login_of_another_project_is_refused(

@@ -90,6 +90,7 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 - **First choice:** `gemini-3.5-flash-lite`, $0.30 in / $2.50 out per 1M tokens. **Confirmed by T0:** function calling.
 - **Fallback:** `gemini-3.8-flash`, whose docs confirm function calling. $1.50 / $7.50 from January 1, 2027.
 - **Cap per run:** 200k tokens in, 20k out. At most about $0.11 or $0.45.
+- **Measured in spec 3:** about 41,000 tokens in and 3,200 out per run, so about $0.02 for ten items. Its token count leaves out the tools' parameters, so we count their text ourselves.
 - **Alternative:** an AI Studio key. Faster to set up, but it's a long-lived secret.
 
 ### Plain function-calling loop

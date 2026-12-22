@@ -1,0 +1,33 @@
+# Questions for the policy search, each with the provision it must return in the top 3.
+#
+# The first ten were committed before the search existed, and the last three before the ANPD
+# texts were added. If one fails, the search is improved, never the
+# question. They are in Portuguese, like the policy.
+
+questions:
+  - question: O que é dado pessoal sensível, como raça e saúde?
+    expected: LGPD-art5-II
+  - question: O dado foi coletado para qual propósito específico informado ao titular?
+    expected: LGPD-art6-I
+  - question: Usar somente o mínimo de dados necessário
+    expected: LGPD-art6-III
+  - question: A administração pública pode tratar dados pessoais para executar políticas públicas?
+    expected: LGPD-art7-III
+  - question: Tratamento de dados sensíveis sem consentimento para políticas públicas
+    expected: LGPD-art11-II-b
+  - question: Um dado anonimizado pode ser revertido e voltar a identificar a pessoa?
+    expected: LGPD-art12
+  - question: O que é pseudonimização?
+    expected: LGPD-art13-par4
+  - question: É preciso manter registro das operações de tratamento?
+    expected: LGPD-art37
+  - question: Medidas de segurança para proteger dados contra acessos não autorizados
+    expected: LGPD-art46
+  - question: Qual é o tamanho mínimo de um grupo em tabelas agregadas?
+    expected: INT-06
+  - question: Órgãos públicos podem coletar dados sem uma finalidade específica?
+    expected: ANPD-guia-03
+  - question: Quando é preciso comunicar um incidente de segurança ao titular?
+    expected: LGPD-art48
+  - question: Os sistemas devem atender a requisitos de segurança e governança
+    expected: LGPD-art49

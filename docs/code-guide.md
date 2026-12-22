@@ -4,7 +4,7 @@ Every file, class and function, with what it does and why it exists. For the big
 
 Names that start with `_` are internal: only their own file uses them. A unit test checks that no class or function is missing from this page.
 
-**Contents:** [Commands](#commands-srcauditorclipy) · [Settings](#settings-srcauditorconfigpy) · [Core](#core-srcauditorcore) · [Synthetic data](#synthetic-data-srcauditordatagen) · [Moving files](#moving-files-srcauditoringestuploadpy) · [Databricks](#databricks-srcauditoradaptersdatabricks) · [SQL](#sql-files-sql) · [Platform check](#platform-check-scriptsplatform_checkpy) · [Tests](#tests) · [Other files](#other-files)
+**Contents:** [Commands](#commands-srcauditorclipy) · [Settings](#settings-srcauditorconfigpy) · [Core](#core-srcauditorcore) · [Agent](#agent-srcauditoragent) · [Synthetic data](#synthetic-data-srcauditordatagen) · [Moving files](#moving-files-srcauditoringestuploadpy) · [Databricks](#databricks-srcauditoradaptersdatabricks) · [SQL](#sql-files-sql) · [Platform check](#platform-check-scriptsplatform_checkpy) · [Tests](#tests) · [Other files](#other-files)
 
 ---
 
@@ -26,6 +26,10 @@ The entry point. `uv run auditor ...` calls `main`.
 | `print_audit` | Shows which tables were checked and what was found |
 | `build_report` | The report of the latest run, as text |
 | `write_report` | Saves that report in `eval/reports/day1.md` and prints the score |
+| `explain_with_gemini` | Signs in as the restricted identity, runs the agent one to three times and prints how each item ended |
+| `explain` | One agent run over the latest audit: read, work, save. It takes any model, so the tests use a scripted one |
+| `Explained` | How one agent run ended |
+| `write_comparison` | Scores the rules and the last three agent runs, and writes `eval/reports/day2.md` |
 | `git_sha` | The version of the code, saved with each run. It ends in `-dirty` if there were unsaved changes |
 | `reset` | Drops the five demo schemas, but only after you type the catalog name |
 
@@ -37,7 +41,7 @@ The entry point. `uv run auditor ...` calls `main`.
 |---|---|
 | `ConfigError` | A missing or unsafe setting. The message names the setting, never its value |
 | `Settings` | Where to connect. Frozen, and the secret is hidden when the object is printed |
-| `load_settings` | Reads `.env`. Its values win over the shell, so a work login can't be used by accident |
+| `load_settings` | Reads `.env`. Google's project and bucket are only required when asked for. Its values win over the shell, so a work login can't be used by accident |
 | `required` | Inside `load_settings`: returns one setting, or stops and names it |
 | `check_google_login` | Stops unless the Google login belongs to this project |
 
@@ -82,13 +86,16 @@ Reads a YAML contract and refuses it if anything is wrong.
 | `TableProfile` | Measurements of one table in one run |
 | `Finding` | One problem, with its contract entry, LGPD article and evidence |
 | `Finding._has_one_kind_of_evidence` | Refuses a finding with no evidence, or with two kinds |
+| `ToolSpec`, `ToolCall`, `ToolResult` | A tool offered to the agent, a call it asked for, and the answer it got |
+| `LLMStep` | One reply of the model, with the tokens it used |
+| `SuggestionRecord` | How one attempt of the agent ended. It has no field for a rejected text |
 | `UpsertResult` | How many findings a save added and how many it refreshed |
 
 **Worth knowing:** `ColumnProfile` has no field for a sample, a minimum or a maximum. The safest way not to leak a value is to have nowhere to put it.
 
-### `ports.py`: what the auditor needs from a platform
+### `ports.py`: what the auditor needs from outside
 
-Four interfaces, written as `Protocol` classes. The Databricks adapters implement them.
+Six interfaces, written as `Protocol` classes. The Databricks and Gemini adapters implement them.
 
 | Interface | Method | What it must provide |
 |---|---|---|
@@ -96,6 +103,10 @@ Four interfaces, written as `Protocol` classes. The Databricks adapters implemen
 | `ProtectionChecker` | `get_protection` | The tags and mask of each column |
 | `Profiler` | `profile_table` | Measurements, taken inside the platform |
 | `FindingSink` | `upsert` | Saving findings without touching human decisions |
+| `LLMClient` | `start_chat` | A language model that can call tools |
+| `LLMChat` | `count_next`, `send` | One conversation, with a token count before each message |
+
+`LLMFailed` is a failed call to the model, reduced to the kind of error.
 
 ### `detectors.py`: what counts as a CPF, a phone or a plain hash
 
@@ -121,6 +132,8 @@ Four interfaces, written as `Protocol` classes. The Databricks adapters implemen
 
 | Name | What it does |
 |---|---|
+| `undeclared_columns` | The columns that the contract doesn't mention and that gave no finding |
+| `reported_by_agent` | Builds the finding for a column that the agent reported. Only the article comes from the agent |
 | `evaluate` | Compares one run with the contract and returns the findings. It reads no file and no database |
 | `_stale_declarations` | Declared, but the column doesn't exist |
 | `_wrong_layer` | Found in a layer the contract doesn't allow. Nothing else is reported for that column |
@@ -153,11 +166,23 @@ The only module that reads the ground truth.
 | `silent_columns` | Columns that nobody declared and that gave no finding. P8 is among them |
 | `render_report` | Writes the report as Markdown |
 | `_case_row` | One line of its table |
-| `_table_of` | The table a case is about |
-| `_is_declared` | Whether the contract has a column |
-| `_short` | A table's name without the catalog |
-| `_bullets` | A list, or "None." |
-| `_ratio` | A share, with its counts next to the percentage |
+| `table_of` | The table a case is about |
+| `short` | A table's name without the catalog |
+| `bullets` | A list, or "None." |
+| `ratio` | A share, with its counts next to the percentage |
+
+### `comparison.py`: the rules next to the agent
+
+| Name | What it does |
+|---|---|
+| `AgentRun`, `AgentRun.ended` | What one complete run did, and its items with a given outcome |
+| `latest_runs` | The last three runs, if they used the same model and instructions |
+| `NotComparable` | There are too few runs, or they differ |
+| `with_agent` | Scores the rules plus what the agent added |
+| `flag_everything` | A pretend agent that reports every undeclared column. The real one must do better |
+| `citation_quality` | How many accepted texts cite an article that the rules' map expects |
+| `render_comparison` | Writes the report as Markdown |
+| `_row`, `_case_row`, `_rejections`, `_cost` | Small parts of the report |
 
 ### `br_numbers.py`: CPF and NIS rules
 
@@ -173,6 +198,78 @@ Both numbers end in check digits computed from the others, so a typo can be noti
 | `is_officially_valid` | True if the number could be a real CPF **or** a real NIS |
 
 **Worth knowing:** nine digits have exactly one valid pair of check digits. Adding 1 to each always gives another pair, so a demo CPF can't be valid.
+
+---
+
+## Agent: `src/auditor/agent/`
+
+Being built, in the spec `agent_enrichment`. No command uses it yet.
+
+### `prompts.py`: what the agent is told
+
+| Name | What it does |
+|---|---|
+| `question` | Describes one item, with its names inside JSON. It leaves out the article that the rules cited |
+| `prompt_hash` | Identifies the exact wording a run used, so only runs with the same wording are compared |
+
+### `loop.py`: one run and its conversations
+
+| Name | What it does |
+|---|---|
+| `list_items` | The findings to explain, then the measured columns that nobody declared |
+| `work_through` | One conversation per item. A failed one doesn't stop the others, and at a limit the rest is listed as failed |
+| `Worked`, `Worked.records` | How one item ended, with each rejection |
+| `converse` | Asks the model, runs the tools it wants and sends the answers back, until something is accepted, it stops asking or a limit is reached |
+
+### `tools.py`: everything the agent can do
+
+| Name | What it does |
+|---|---|
+| `TableArgs`, `ColumnArgs`, `SearchArgs` | The arguments each reading tool accepts. The model sees them as a JSON schema |
+| `Toolbox` | The tools of one conversation, with what was accepted and rejected in it |
+| `Toolbox.run` | Runs one call. A wrong one gets an error as its answer, and does nothing |
+| `Toolbox._list_columns`, `Toolbox._describe` | A table's columns, with their tags and masks |
+| `Toolbox._get_profile` | One column's measurements, with their ID |
+| `Toolbox._search_policy` | Searches the policy and remembers the results, because only those can be cited |
+| `Toolbox._submit` | Checks a suggestion, and keeps it or says why not |
+
+**Worth knowing:** the tools only read what the audit recorded, already in memory. Nothing the model writes ever becomes part of a query.
+
+### `checks.py`: what may be saved
+
+| Name | What it does |
+|---|---|
+| `Item` | One finding to explain, or one undeclared column to look at |
+| `Snapshot` | What one audit recorded |
+| `Snapshot.has_column` | Whether the audit saw a column |
+| `Snapshot.evidence_id` | The measurement behind an item, or the audit run if it has none |
+| `Suggestion` | What the agent wants to save, with a limit on every text |
+| `Reason` | Why a suggestion was rejected |
+| `check` | Returns the suggestion, or the first reason to reject it |
+
+### `budget.py`: when it must stop
+
+| Name | What it does |
+|---|---|
+| `Budget` | What one run has used so far |
+| `Budget.allow` | Refuses a call that doesn't fit, before it is made |
+| `Budget.charge` | Records what a call used |
+| `LimitReached` | The next call doesn't fit |
+| `ask` | Counts, checks, sends and records. A failed call is charged at its maximum |
+
+### `policy.py`: the policy it can cite, and the search
+
+| Name | What it does |
+|---|---|
+| `Provision` | One article, item or paragraph, with its ID, its source, its kind (law, guidance, decision or internal) and the opening text it depends on |
+| `load_policy` | Reads the four policy files, and refuses an ID used twice |
+| `words` | Splits a text into plain words: no accents, capitals, plurals or common words |
+| `_singular` | Turns the usual Portuguese plurals into the singular |
+| `PolicySearch` | Counts the words of every provision once, then answers questions |
+| `PolicySearch.search` | The three best provisions, or none if no word matches |
+| `PolicySearch._score` | BM25: rare words count more, repeated words help less, long texts get no advantage |
+
+**Worth knowing:** only the same word matches. A question about "salário" won't find a text about "renda".
 
 ---
 
@@ -247,6 +344,7 @@ The one module in the package, outside the adapters, that may import platform co
 | `read_statements` | Reads a SQL file, fills in its `{{placeholders}}` and splits it into statements |
 | `Lakehouse` | The five schemas of the demo catalog |
 | `Lakehouse.set_up` | Creates the catalog, schemas, Volume, mask, grants and key, where missing |
+| `Lakehouse._extend_queue` | Adds the columns that an older queue lacks. Its rows and decisions stay |
 | `Lakehouse.set_up_audit` | Creates the `audit` tables and the review queue where missing, and updates the detector functions |
 | `Lakehouse.check_dataset` | Raises `WrongDataset` if Bronze holds other files |
 | `Lakehouse.build` | Loads Bronze, then the vault and Silver, then Gold. Independent tables run at the same time |
@@ -257,6 +355,20 @@ The one module in the package, outside the adapters, that may import platform co
 | `Lakehouse._ensure_key` | Creates the HMAC key on first use, and never replaces it |
 
 **Worth knowing:** if tagging a new table fails, `_build_table` drops that still-empty table. Otherwise the next load would find it, assume it was finished and leave it unprotected.
+
+### `agent_store.py`: what the agent reads and saves
+
+| Name | What it does |
+|---|---|
+| `read_snapshot` | Reads one audit's inventory and measurements into memory |
+| `AgentStore` | The record of one agent run |
+| `AgentStore.start`, `AgentStore.finish` | Record how a run began and ended, with the tokens it used |
+| `AgentStore.save` | Saves the log, the explanations and the agent's own findings |
+| `read_agent_runs` | Reads the complete runs over one audit, for the comparison |
+| `_rows` | Lets a statement read its rows from a parameter, so they are never SQL |
+| `_log_row`, `_record` | Turn a record into a row of the log, and back |
+
+**Worth knowing:** `MERGE_EXPLANATIONS` and `MERGE_FINDINGS` are the only statements that change the queue for the agent. Neither writes a human column.
 
 ### `metadata.py`: which columns exist
 
@@ -307,9 +419,22 @@ The one module in the package, outside the adapters, that may import platform co
 | `NoFinishedRun` | There is no complete run to score |
 | `read_latest_run` | Reads the latest run for the evaluation, and refuses one that stopped halfway |
 | `_finding` | Turns a row of the queue back into a `Finding` |
-| `_table_ref` | Splits a full name into schema and table |
+| `to_table_ref` | Splits a full name into schema and table |
 
 **Worth knowing:** the `MERGE` never deletes. A fixed problem stays in the queue with an older `last_seen_run`.
+
+---
+
+## Gemini: `src/auditor/adapters/vertex/llm.py`
+
+| Name | What it does |
+|---|---|
+| `VertexClient`, `VertexClient.start_chat` | Connects to Gemini with the SDK's own retries switched off, and begins a conversation |
+| `VertexChat` | One conversation, kept exactly as Gemini sent it, because it checks its own signatures |
+| `VertexChat.count_next` | At least how many tokens the next call takes in |
+| `VertexChat.send` | Sends a message. Automatic function calling is off, so our code decides what runs |
+| `VertexChat._content` | Turns a question or the tools' answers into Gemini's format |
+| `_failed` | Reduces any error to its kind |
 
 ---
 
@@ -327,7 +452,8 @@ Each data table has two files. `*.create.sql` runs once, when the table doesn't 
 | `silver/atendimentos` | Visits, with the notes masked |
 | `gold/resumo_faixa_etaria` | People per age band and sex. `HAVING` leaves out groups under 10 |
 | `gold/perfil_territorial` | People per birth date, CEP and sex. Its groups are tiny on purpose (P5) |
-| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read |
+| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read and write |
+| `audit/agent.sql` | The agent's runs and log, and what its identity may write |
 | `audit/functions.sql` | The detectors as SQL, so values never leave Databricks. The patterns come from `detectors.py` |
 
 ---
@@ -375,12 +501,17 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
 | `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
+| `unit/test_policy.py` | Every cited article has its text, and thirteen questions find the right provision |
+| `unit/test_agent.py` | The tools, each reason to reject, a hostile column name, and every limit |
+| `unit/test_agent_run.py` | A whole run with a fake model, the prompt, what may be saved, and the comparison |
+| `unit/test_vertex_adapter.py` | No hidden calls to Gemini, no message in an error, and replies sent back unchanged |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
+| `integration/test_agent_queue.py` | A fake agent as the restricted identity: decisions and evidence survive, and no CPF is saved or sent |
 | `integration/test_review_queue.py` | Two audits in a row: no duplicates, a decision survives, and every finding can be traced |
 
-`detector_cases.py` holds the detector cases that the unit and the integration tests share. `integration/conftest.py` holds the logins.
+`detector_cases.py` holds the detector cases that the unit and the integration tests share. `scripted_llm.py` is a fake model that follows a script, with a small invented library database. `integration/conftest.py` holds the logins.
 
 ## Other files
 
@@ -388,8 +519,14 @@ A standalone script that tested each uncertain platform feature before anything 
 |---|---|
 | `contracts/cadunico.yaml` | The demo's data contract. Illustrative, not legal advice |
 | `policy/rule_article_map.yaml` | Which LGPD article each kind of finding cites. Illustrative, not legal advice |
+| `policy/lgpd.yaml` | The LGPD provisions the agent can cite, copied from the official text |
+| `policy/anpd_guide.yaml`, `policy/anpd_decisions.yaml` | Excerpts from ANPD's guide for the public sector, and from one sanction case |
+| `policy/internal_policy.yaml` | An invented internal policy for the demo |
+| `eval/policy_questions.yaml` | Questions that test the policy search, written before the text or code they test |
 | `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
 | `eval/reports/day1.md` | The latest score, written by `auditor evaluate` |
+| `eval/reports/day2.md` | The rules next to three agent runs, written by `auditor compare` |
+| `README.md`, `README.en.md`, `README.pt.md` | A short landing page, and the full text in two languages |
 | `docs/learning/` | What was learned each day, with interview questions |
 | `specs/` | What was asked, how it was planned and the result of every check |
 | `DATA_NOTICE.md` | Why the data can't be real |

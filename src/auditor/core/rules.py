@@ -21,6 +21,7 @@ from auditor.core.models import (
     FindingType,
     Identifier,
     Model,
+    SuggestionRecord,
     TableProfile,
     TableRef,
 )
@@ -128,6 +129,40 @@ def evaluate(
         if layers.get(table.schema_name) == "gold":
             findings += _too_identifiable(contract, profile, articles, run_id)
     return findings
+
+
+def undeclared_columns(
+    contract: Contract, columns: list[ColumnInfo], findings: list[Finding]
+) -> list[ColumnInfo]:
+    """List the columns that the contract doesn't mention and that gave no finding."""
+    schemas = set(contract.layers.values())
+    flagged = {(finding.table, finding.column) for finding in findings}
+    return [
+        column
+        for column in columns
+        if column.table.schema_name in schemas
+        and (column.table, column.name) not in flagged
+        and _rule_of(contract, column) is None
+    ]
+
+
+def reported_by_agent(contract: Contract, record: SuggestionRecord) -> Finding:
+    """Build the finding for an undeclared column that the agent reported.
+
+    The article is the one the agent cited. The rest is written here, not by the model.
+    """
+    layer = next(k for k, v in contract.layers.items() if v == record.table.schema_name)
+    return Finding(
+        contract_id=contract.contract_id,
+        table=record.table,
+        column=record.column,
+        finding_type=FindingType.UNDECLARED,
+        contract_ref=_contract_ref(contract, record.table, layer, record.column),
+        article_id="+".join(name for name in record.citations if name.startswith("LGPD-")),
+        summary="Reported by the AI agent. The column isn't declared, and no detector "
+        "recognized anything in it.",
+        profile_id=record.evidence_id,
+    )
 
 
 def _stale_declarations(

@@ -18,7 +18,8 @@ EVIDENCE = ["contract_ref", "article_id", "profile_id", "inventory_run_id", "sum
 
 # REVIEW: a rerun finds the same problem by its key and refreshes only the evidence. The human
 # columns are not in the UPDATE, and there is no DELETE, so a decision can't be lost. It is one
-# statement, so it either saves every finding or changes nothing.
+# statement, so it either saves every finding or changes nothing. A problem that the agent found
+# first becomes the rules' own once they find it too.
 MERGE = f"""
 MERGE INTO gold.review_queue AS queue
 USING (
@@ -28,10 +29,12 @@ USING (
 ) AS found
 ON {" AND ".join(f"queue.{name} = found.{name}" for name in KEY)}
 WHEN MATCHED THEN UPDATE SET
-  {", ".join(f"queue.{name} = found.{name}" for name in EVIDENCE)}, queue.last_seen_run = :run_id
+  {", ".join(f"queue.{name} = found.{name}" for name in EVIDENCE)}, queue.last_seen_run = :run_id,
+  queue.source = 'rules'
 WHEN NOT MATCHED THEN INSERT
-  ({", ".join(KEY + EVIDENCE)}, first_seen_run, last_seen_run, status)
-  VALUES ({", ".join(f"found.{name}" for name in KEY + EVIDENCE)}, :run_id, :run_id, 'pending')
+  ({", ".join(KEY + EVIDENCE)}, first_seen_run, last_seen_run, status, source)
+  VALUES ({", ".join(f"found.{name}" for name in KEY + EVIDENCE)},
+    :run_id, :run_id, 'pending', 'rules')
 """
 
 
@@ -150,7 +153,7 @@ class ReviewQueue:
 
 
 def read_latest_run(runner: SqlRunner) -> RunRecord:
-    """Read what the latest run saved, or refuse if it stopped halfway."""
+    """Read what the rules saved in the latest run, or refuse if it stopped halfway."""
     runs = runner.run(
         "SELECT run_id, status, git_sha, date_format(started_at, 'yyyy-MM-dd HH:mm') "
         "FROM audit.runs ORDER BY audit.runs.started_at DESC LIMIT 1",
@@ -161,7 +164,8 @@ def read_latest_run(runner: SqlRunner) -> RunRecord:
     run_id, status, git_sha, started_at = runs[0]
     findings = runner.run(
         f"SELECT {', '.join(KEY + EVIDENCE)} FROM gold.review_queue "
-        "WHERE last_seen_run = :run_id ORDER BY table_name, column_name, finding_type",
+        "WHERE last_seen_run = :run_id AND source = 'rules' "
+        "ORDER BY table_name, column_name, finding_type",
         "read the findings",
         run_id=run_id,
     )
@@ -184,7 +188,7 @@ def read_latest_run(runner: SqlRunner) -> RunRecord:
         started_at=f"{started_at} UTC",
         findings=[_finding(row) for row in findings],
         columns=[
-            ColumnInfo(table=_table_ref(table), name=name, data_type=data_type)
+            ColumnInfo(table=to_table_ref(table), name=name, data_type=data_type)
             for table, name, data_type in columns
         ],
         not_checked={table: error for table, error in not_checked},
@@ -194,12 +198,12 @@ def read_latest_run(runner: SqlRunner) -> RunRecord:
 def _finding(row: list[str]) -> Finding:
     """Turn a row of the queue back into a finding."""
     fields: dict[str, object] = dict(zip(KEY + EVIDENCE, row, strict=True))
-    fields["table"] = _table_ref(str(fields.pop("table_name")))
+    fields["table"] = to_table_ref(str(fields.pop("table_name")))
     fields["column"] = fields.pop("column_name")
     return Finding.model_validate(fields)
 
 
-def _table_ref(full_name: str) -> TableRef:
+def to_table_ref(full_name: str) -> TableRef:
     """Split a full name back into schema and table."""
     schema, _, table = full_name.rpartition(".")
     return TableRef(schema_name=schema, table=table)

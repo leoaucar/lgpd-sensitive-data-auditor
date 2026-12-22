@@ -8,7 +8,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE = (ROOT / "docs" / "code-guide.md").read_text(encoding="utf-8")
-PAGES = ["README.md", "DATA_NOTICE.md", "docs/architecture.md", "docs/code-guide.md"]
+READMES = ["README.en.md", "README.pt.md"]
+PAGES = ["README.md", *READMES, "DATA_NOTICE.md", "docs/architecture.md", "docs/code-guide.md"]
 PAGES += ["docs/learning/day1.md"]
 
 
@@ -39,6 +40,20 @@ def test_links_between_files_work(page: str) -> None:
     targets = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", text) + re.findall(r'src="([^"]+)"', text)
     local = [target for target in targets if not target.startswith("http")]
     assert [t for t in local if not (ROOT / page).parent.joinpath(t).exists()] == []
+
+
+def test_both_readmes_have_the_same_commands_links_and_scores() -> None:
+    """A change to one language must not be forgotten in the other."""
+    shared = [
+        r"```(?:bash|ini)\n.*?```",
+        r"`uv run [^`]+`",
+        r"\]\(((?!README)[^)]+)\)",
+        r"\b\d+/\d+\b",
+    ]
+    english, portuguese = ((ROOT / name).read_text(encoding="utf-8") for name in READMES)
+    for pattern in shared:
+        found = re.findall(pattern, english, re.DOTALL)
+        assert found and found == re.findall(pattern, portuguese, re.DOTALL)
 
 
 def test_the_architecture_names_tests_that_exist() -> None:

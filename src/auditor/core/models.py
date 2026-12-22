@@ -98,6 +98,51 @@ class Finding(Model):
         return self
 
 
+class ToolSpec(Model):
+    """A tool offered to the agent. The parameters are a JSON schema."""
+
+    name: str
+    description: str
+    parameters: dict[str, object]
+
+
+class ToolCall(Model):
+    """What the agent asked for. The arguments come from a model, so they are never trusted."""
+
+    name: str
+    args: dict[str, object] = Field(default_factory=dict)
+
+
+class ToolResult(Model):
+    """The answer to one tool call."""
+
+    name: str
+    result: dict[str, object]
+
+
+class LLMStep(Model):
+    """One reply of the model, and the tokens it used. Thinking counts as tokens out."""
+
+    calls: list[ToolCall] = Field(default_factory=list)
+    text: str = ""
+    tokens_in: NonNegativeInt
+    tokens_out: NonNegativeInt
+
+
+class SuggestionRecord(Model):
+    """What came out of one attempt of the agent. A rejected text is never kept."""
+
+    contract_id: str
+    table: TableRef
+    column: str
+    finding_type: FindingType
+    kind: Literal["explain", "look"]
+    outcome: Literal["accepted", "rejected", "nothing", "failed"]
+    reason: str = ""
+    evidence_id: str = ""
+    citations: list[str] = Field(default_factory=list)
+
+
 class UpsertResult(Model):
     """How many findings a save added and how many it refreshed."""
 

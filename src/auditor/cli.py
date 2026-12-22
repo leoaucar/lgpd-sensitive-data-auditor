@@ -8,6 +8,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from auditor.adapters.databricks.agent_store import (
+    AgentStore,
+    read_agent_runs,
+    read_snapshot,
+)
 from auditor.adapters.databricks.lakehouse import SCHEMAS, VOLUME, Lakehouse, WrongDataset
 from auditor.adapters.databricks.metadata import DatabricksMetadata
 from auditor.adapters.databricks.profiler import DatabricksProfiler
@@ -18,8 +23,19 @@ from auditor.adapters.databricks.sink import (
     ReviewQueue,
     read_latest_run,
 )
-from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner, owner_client
+from auditor.adapters.databricks.sql_runner import (
+    QueryFailed,
+    SqlRunner,
+    owner_client,
+    restricted_client,
+)
+from auditor.adapters.vertex.llm import VertexClient
+from auditor.agent.budget import Budget
+from auditor.agent.loop import Worked, list_items, work_through
+from auditor.agent.policy import PolicySearch, load_policy
+from auditor.agent.prompts import prompt_hash
 from auditor.config import CATALOG, ROOT, ConfigError, check_google_login, load_settings
+from auditor.core.comparison import NotComparable, latest_runs, render_comparison
 from auditor.core.contract import Contract, ContractError, load_contracts
 from auditor.core.evaluation import GROUND_TRUTH, load_ground_truth, render_report
 from auditor.core.models import (
@@ -30,6 +46,7 @@ from auditor.core.models import (
     TableRef,
     UpsertResult,
 )
+from auditor.core.ports import LLMClient
 from auditor.core.rules import AUDITED_LAYERS, evaluate, load_articles
 from auditor.datagen.generate import COLUMNS, file_name, generate, write_csv
 from auditor.ingest import upload
@@ -37,6 +54,9 @@ from auditor.ingest import upload
 REVIEW_QUEUE = TableRef(schema_name=f"{CATALOG}.gold", table="review_queue")
 CONTRACTS = ROOT / "contracts"
 REPORT = ROOT / "eval" / "reports" / "day1.md"
+COMPARISON = ROOT / "eval" / "reports" / "day2.md"
+POLICY = ROOT / "policy"
+ARTICLES = POLICY / "rule_article_map.yaml"
 
 
 class NothingToAudit(Exception):
@@ -82,6 +102,9 @@ def main() -> None:
     commands.add_parser(
         "day1", parents=[dataset, source], help="generate, load, audit and evaluate"
     )
+    explaining = commands.add_parser("explain", help="let the AI agent explain the latest audit")
+    explaining.add_argument("--runs", type=int, choices=[1, 2, 3], default=1)
+    commands.add_parser("compare", help="score the rules and three agent runs, side by side")
     commands.add_parser("reset", help="drop the demo schemas")
 
     args = parser.parse_args()
@@ -101,10 +124,15 @@ def main() -> None:
             print_audit(audit())
         if args.command in ("evaluate", "day1"):
             write_report()
+        if args.command == "explain":
+            explain_with_gemini(args.runs)
+        if args.command == "compare":
+            write_comparison()
     except (
         ConfigError,
         ContractError,
         NoFinishedRun,
+        NotComparable,
         NothingToAudit,
         QueryFailed,
         WrongDataset,
@@ -129,7 +157,7 @@ def load(seed: int, people: int, folder: Path, source: str) -> dict[str, int]:
         if not path.is_file():
             raise FileNotFoundError(f"{path} doesn't exist. Run `auditor generate` first.")
 
-    settings = load_settings(google=source == "bucket")
+    settings = load_settings(google=source == "bucket", bucket=source == "bucket")
     if source == "bucket":
         check_google_login(settings.google_project)
     client = owner_client(settings)
@@ -148,7 +176,7 @@ def load(seed: int, people: int, folder: Path, source: str) -> dict[str, int]:
 def audit() -> AuditResult:
     """Measure the audited layers, compare them with the contracts and fill the review queue."""
     contracts = load_contracts(CONTRACTS)
-    articles = load_articles(ROOT / "policy" / "rule_article_map.yaml")
+    articles = load_articles(ARTICLES)
     settings = load_settings(google=False)
     client = owner_client(settings)
     runner = SqlRunner(client, settings.warehouse_id)
@@ -202,6 +230,68 @@ def build_report(runner: SqlRunner) -> str:
     return render_report(
         truth, load_contracts(CONTRACTS)[truth.contract_id], read_latest_run(runner)
     )
+
+
+@dataclass(frozen=True)
+class Explained:
+    """How one agent run ended."""
+
+    status: str
+    done: list[Worked]
+    budget: Budget
+
+
+def explain_with_gemini(runs: int) -> None:
+    """Run the agent over the latest audit, signed in as the restricted identity."""
+    settings = load_settings(google=True)
+    check_google_login(settings.google_project)
+    # REVIEW: the owner's login is never used here, so the agent can't read what it may not.
+    runner = SqlRunner(restricted_client(settings), settings.warehouse_id)
+    client = VertexClient(settings.google_project, settings.gemini_model)
+    for number in range(1, runs + 1):
+        result = explain(runner, client, settings.gemini_model)
+        print(f"Agent run {number} of {runs}: {result.status}")
+        for worked in result.done:
+            end = worked.records()[-1]
+            problem = f", {end.reason}" if end.reason else ""
+            rejected = f", {len(worked.rejections)} rejected" if worked.rejections else ""
+            place = f"{end.table.full_name}.{end.column}"
+            print(f"  {end.kind} {place}: {end.outcome}{problem}{rejected}")
+        used = result.budget
+        print(f"  {used.calls} calls, {used.tokens_in} tokens in, {used.tokens_out} out")
+
+
+def explain(runner: SqlRunner, client: LLMClient, model: str) -> Explained:
+    """Let the agent work through the latest audit once, and save what was accepted."""
+    contracts = load_contracts(CONTRACTS)
+    search = PolicySearch(load_policy(POLICY))
+    audited = read_latest_run(runner)
+    snapshot = read_snapshot(runner, audited.run_id)
+    items = list_items(contracts, audited.findings, snapshot)
+    store = AgentStore(runner, uuid4().hex, audited.run_id, model)
+    store.start(git_sha(), prompt_hash())
+    budget = Budget()
+    done = work_through(client, items, snapshot, search, budget)
+    store.save(done, contracts)
+    status = "incomplete" if any(worked.problem for worked in done) else "completed"
+    store.finish(status, budget)
+    return Explained(status, done, budget)
+
+
+def write_comparison() -> None:
+    """Score the rules and the last three agent runs, and save the report."""
+    settings = load_settings(google=False)
+    runner = SqlRunner(owner_client(settings), settings.warehouse_id)
+    truth = load_ground_truth(ROOT / GROUND_TRUTH)
+    audited = read_latest_run(runner)
+    runs = latest_runs(read_agent_runs(runner, audited.run_id))
+    contract = load_contracts(CONTRACTS)[truth.contract_id]
+    report = render_comparison(truth, contract, load_articles(ARTICLES), audited, runs)
+    COMPARISON.write_text(report, encoding="utf-8", newline="\n")
+    for line in report.splitlines():
+        if line.startswith(("| Precision", "| Recall")):
+            print(line)
+    print(f"Report: {COMPARISON.relative_to(ROOT).as_posix()}")
 
 
 def measure(runner: SqlRunner, contract: Contract, run_id: str) -> Measurements:

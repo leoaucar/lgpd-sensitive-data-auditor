@@ -11,6 +11,7 @@ import yaml
 
 from auditor.core.contract import Contract
 from auditor.core.models import ColumnInfo, Finding, FindingType, Model, TableRef
+from auditor.core.rules import undeclared_columns
 
 GROUND_TRUTH = "eval/ground_truth.yaml"
 
@@ -60,12 +61,12 @@ class Score:
     @property
     def precision(self) -> str:
         """Correct findings out of all findings."""
-        return _ratio(len(self.correct), len(self.correct) + len(self.false_alarms))
+        return ratio(len(self.correct), len(self.correct) + len(self.false_alarms))
 
     @property
     def recall(self) -> str:
         """Correct findings out of all planted problems."""
-        return _ratio(len(self.correct), len(self.correct) + len(self.missed))
+        return ratio(len(self.correct), len(self.correct) + len(self.missed))
 
 
 def load_ground_truth(path: Path) -> GroundTruth:
@@ -80,7 +81,7 @@ def score(truth: GroundTruth, contract: Contract, findings: list[Finding]) -> Sc
     for case in truth.cases:
         if case.expected_finding is None:
             continue
-        found = left.pop((_table_of(case, contract), case.column, case.expected_finding), None)
+        found = left.pop((table_of(case, contract), case.column, case.expected_finding), None)
         if found:
             result.correct[case.id] = found
         else:
@@ -92,13 +93,10 @@ def score(truth: GroundTruth, contract: Contract, findings: list[Finding]) -> Sc
 
 def silent_columns(contract: Contract, run: RunRecord) -> list[str]:
     """List the measured columns that are missing from the contract and gave no finding."""
-    flagged = {(finding.table, finding.column) for finding in run.findings}
     return [
-        f"{_short(column.table)}.{column.name}"
-        for column in run.columns
+        f"{short(column.table)}.{column.name}"
+        for column in undeclared_columns(contract, run.columns, run.findings)
         if column.table.full_name not in run.not_checked
-        and (column.table, column.name) not in flagged
-        and not _is_declared(contract, column)
     ]
 
 
@@ -127,15 +125,15 @@ def render_report(truth: GroundTruth, contract: Contract, run: RunRecord) -> str
         "",
         "## Misses",
         "",
-        *_bullets(
+        *bullets(
             f"**{case.id}** `{case.layer}.{case.table}.{case.column}`: {case.why}."
             for case in result.missed
         ),
         "",
         "## False alarms",
         "",
-        *_bullets(
-            f"`{_short(finding.table)}.{finding.column}`: `{finding.finding_type}`. "
+        *bullets(
+            f"`{short(finding.table)}.{finding.column}`: `{finding.finding_type}`. "
             f"{finding.summary}"
             for finding in result.false_alarms
         ),
@@ -144,14 +142,14 @@ def render_report(truth: GroundTruth, contract: Contract, run: RunRecord) -> str
         "",
         "These could not be measured, so nothing is known about their contents.",
         "",
-        *_bullets(f"`{table}`: `{error}`" for table, error in run.not_checked.items()),
+        *bullets(f"`{table}`: `{error}`" for table, error in run.not_checked.items()),
         "",
         "## Not in the contract, nothing detected",
         "",
         "Nobody declared these columns and no detector recognized anything in them. They aren't "
         "findings, but a person should look at them.",
         "",
-        *_bullets(f"`{name}`" for name in silent_columns(contract, run)),
+        *bullets(f"`{name}`" for name in silent_columns(contract, run)),
         "",
     ]
     return "\n".join(lines)
@@ -161,7 +159,7 @@ def _case_row(case: Case, contract: Contract, result: Score) -> str:
     """Describe one case in the table."""
     column = f"`{case.layer}.{case.table}.{case.column}`"
     if case.expected_finding is None:
-        table = _table_of(case, contract)
+        table = table_of(case, contract)
         flagged = any((f.table, f.column) == (table, case.column) for f in result.false_alarms)
         return f"| {case.id} | {column} | nothing | {'FALSE ALARM' if flagged else 'silent'} | | |"
     found = result.correct.get(case.id)
@@ -169,25 +167,21 @@ def _case_row(case: Case, contract: Contract, result: Score) -> str:
     return f"| {case.id} | {column} | `{case.expected_finding}` | {outcome} |"
 
 
-def _table_of(case: Case, contract: Contract) -> TableRef:
+def table_of(case: Case, contract: Contract) -> TableRef:
+    """Return the table that a case is about."""
     return TableRef(schema_name=contract.layers[case.layer], table=case.table)
 
 
-def _is_declared(contract: Contract, column: ColumnInfo) -> bool:
-    table = contract.tables.get(column.table.table)
-    return table is not None and column.name in table.columns
-
-
-def _short(table: TableRef) -> str:
+def short(table: TableRef) -> str:
     """Name a table without its catalog, such as `silver.pessoas`."""
     return f"{table.schema_name.rpartition('.')[2]}.{table.table}"
 
 
-def _bullets(items: Iterable[str]) -> list[str]:
+def bullets(items: Iterable[str]) -> list[str]:
     """Make a list, or say that there is nothing to list."""
     return [f"- {item}" for item in items] or ["None."]
 
 
-def _ratio(part: int, whole: int) -> str:
+def ratio(part: int, whole: int) -> str:
     """Show the counts next to the percentage, because the numbers are small."""
     return f"{part}/{whole} ({part / whole:.1%})" if whole else "0/0 (not defined)"

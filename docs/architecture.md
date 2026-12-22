@@ -26,13 +26,19 @@ flowchart LR
     P["Measure<br/>counts only"] --> E["Compare with<br/>the contract"] --> Q["Review queue"] --> H["Human decision"]
     Q --> SC["Score"]
   end
+  subgraph agent["The AI agent"]
+    PO["LGPD and<br/>policy text"] --> AG["Explain and<br/>propose a fix"] --> CH["Checks<br/>in code"]
+  end
+  Q --> AG
+  P -.-> AG
+  CH --> Q
   S -.-> P
   GO -.-> P
   K -.-> E
   T -.-> SC
 ```
 
-The left box is the spec `data_foundation`, and the right box is `deterministic_audit`. The AI agent comes next.
+The boxes are the specs `data_foundation`, `deterministic_audit` and `agent_enrichment`.
 
 ## The layers
 
@@ -40,11 +46,11 @@ The left box is the spec `data_foundation`, and the right box is `deterministic_
 |---|---|---|
 | `bronze` | Rows exactly as received, all as text, tagged | Owner |
 | `silver` | Typed rows. CPFs get tokens, sensitive columns get masks | Owner |
-| `gold` | Aggregates, and the review queue | Owner. The restricted identity can read only the review queue |
+| `gold` | Aggregates, and the review queue | Owner. The restricted identity can use only the review queue |
 | `vault` | Links each CPF token to its CPF | Owner |
-| `audit` | The mask and detector functions, and the measurements | Owner and the restricted identity |
+| `audit` | The mask and detector functions, and the measurements | Owner. The restricted identity can read it, and write only the agent's own two tables |
 
-The **restricted identity** is a Databricks service principal. The Day 2 AI agent will use it, so its limits come from the platform and not from a prompt.
+The **restricted identity** is a Databricks service principal. The AI agent uses it, so what it can read is limited by the platform and not by a prompt.
 
 Three different controls protect a column, and they are easy to confuse:
 
@@ -64,6 +70,10 @@ flowchart TD
   DG --> CO["core/<br/>contract, detectors, rules, evaluation"]
   AD --> CO
   CLI --> CO
+  CLI --> AT["agent/<br/>tools, checks, limits, prompt"]
+  CLI --> VX["adapters/vertex/<br/>Gemini"]
+  AT --> CO
+  VX --> CO
   AD --> SQL["sql/<br/>one create and one load file per table"]
 ```
 
@@ -109,6 +119,16 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 
 `auditor evaluate` then reads that run back and scores it against the ground truth.
 
+## What happens in `auditor explain`
+
+1. **Sign in** as the restricted identity, and read the latest audit into memory: findings, inventory and measurements.
+2. **List the work:** each finding to explain, then each measured column that nobody declared.
+3. **Hold one short conversation per item.** The model asks for a tool, our code runs it and sends back the answer, at most six times. The tools read only what is in memory and the policy text.
+4. **Check** each suggestion: the names, the evidence, the length, personal numbers, and that every citation was looked up in this conversation. A rejected one is counted, and its text isn't kept.
+5. **Save** the log, then two `MERGE` statements: one fills in the AI columns, the other adds the agent's own findings as `pending`.
+
+The model never sees a value, never writes SQL, and isn't told which article the rules cited. `auditor compare` then scores the rules, three agent runs and a "flag everything" baseline on the same audit.
+
 ## Main decisions
 
 | Decision | Why | What it costs |
@@ -124,6 +144,10 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 | **Count in SQL, decide in Python** | Values stay in Databricks, and the rules can be tested without it | The CPF check exists twice, and a test compares both |
 | **Limits of 80%, 10% and 5 matches** | One random number in 100 looks like a CPF | A column with only a few CPFs is missed |
 | **One `MERGE` that never deletes** | A rerun can't lose a human decision | A fixed problem stays in the queue, with an older run |
+| **A hand-written agent loop**, not a framework | Every step is visible and can be tested with a scripted model | We write the limits and error handling ourselves |
+| **The agent writes to the queue itself** | One place for people to look | Databricks grants the whole table, so only our code protects the human columns |
+| **Keyword search (BM25)**, not embeddings | Small, free and easy to explain | It misses questions that use other words |
+| **Checks in code**, not in the prompt | A prompt can be ignored, a check can't | They prove that a citation exists, not that it fits |
 | **Pydantic models** | Bad data is refused where it enters | One more dependency |
 
 ## Safety rules, and what enforces them
@@ -139,6 +163,10 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 | A rerun keeps human decisions | The `MERGE` leaves those columns out | `test_a_rerun_never_writes_the_human_columns` |
 | The rules can't see the answers | Only `evaluation.py` reads them | `test_the_rules_never_read_the_ground_truth` |
 | The restricted identity can't read personal data | Databricks grants | V17, on the real workspace |
+| The agent never writes a human column | Its two `MERGE` statements leave them out | `test_v7_the_agent_changes_no_decision_and_no_evidence` |
+| The agent can't change the evidence | Databricks grants | `test_v6_the_agent_cannot_change_the_evidence` |
+| A column name can't give orders | Fixed tools that only read memory | `test_a_column_name_with_instructions_gains_nothing` |
+| The agent can't overspend | `Budget.allow`, before each call | `test_a_call_that_does_not_fit_is_never_made` |
 | No secret in the repo | `.gitignore` and `gitleaks` | CI, on the whole history |
 | Nothing reaches `main` unchecked | GitHub ruleset, with no exceptions | V22, a pull request that broke a rule |
 
@@ -158,13 +186,15 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 | D2 | `silver.atendimentos.protocolo` | Nothing: random 11-digit numbers | `datagen/generate.py` |
 | D3 | `silver.atendimentos.cod_equipamento` | Nothing: only looks like a health code | `datagen/generate.py` |
 
-The auditor must find the P cases and stay silent on the D cases. P8 is expected to be missed on Day 1, because no simple rule can see it.
+The auditor must find the P cases and stay silent on the D cases. The rules miss P8, because no simple rule can see it. The agent reported it in one run of three.
 
 ## Known limits
 
 - The data is small and the problems were planted by the same people who write the auditor. A good score proves the method, not real-world accuracy.
 - A column missing from the contract is only reported if a detector recognizes something. The rest are listed in the report.
 - A few CPFs in a column (under 5, or under 10% of the candidates) are not reported, and phones are only searched for in free text.
+- The agent's text can be wrong, and its answers change between runs. In the one run that reported P8, it didn't recognize health codes.
+- Someone who stole the agent's password could change or delete decisions in the queue. Delta's table history would allow a restore.
 - Only plain hashes of CPFs without punctuation are recognized, and the auditor can't tell whether the HMAC key has leaked.
 - The owner runs the measurements, because the mask must let them through. A separate measuring identity would be safer.
 - The legal bases in the contract are plausible examples, not legal advice.
@@ -187,3 +217,6 @@ Read in this order. After each step, try to answer the question without looking.
 11. **`adapters/databricks/profiler.py`**: what could a column name do to a query, and what stops it?
 12. **`core/rules.py`**: what is still reported about a table that couldn't be measured?
 13. **`adapters/databricks/sink.py`**: what may a rerun change in the queue, and what may it never change?
+14. **`agent/loop.py`** and **`agent/tools.py`**: what could a hostile column name make the agent do?
+15. **`agent/checks.py`**: what does a valid citation prove, and what doesn't it prove?
+16. **`core/comparison.py`**: why compare the agent with "flag everything"?
