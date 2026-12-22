@@ -70,13 +70,14 @@ The auditor must know what the person saw, without writing to their columns. It 
 
 - **What runs:** the project's own wheel, with a small entry point that calls the same `audit()` as the command. There is one audit, not two.
 - **Runs as the owner,** who created it. The restricted identity gets only `CAN MANAGE RUN`, which can start and cancel a run. It can't edit the job or its identity.
-- **Fixed parameters.** The entry point accepts none, so starting the job can't change what it does.
+- **No parameters.** Databricks lets whoever starts the job pass some (tested in T10), so the entry point stops if it gets any.
+- **Exact package versions,** taken from `uv.lock`. Otherwise the job installs newer ones than we tested.
 - **`max_concurrent_runs: 1`,** and a concurrency group in the workflow (R6).
 - **Settings:** the job needs the warehouse ID and the restricted identity's ID. Neither is a secret. `load_settings` changes to accept settings without a `.env` file.
 - **Files:** contracts, policy and SQL are read from the repo folder today. They must travel inside the wheel.
 - **Alternative:** give GitHub the owner's token. Simpler, but one leaked secret would then open everything.
 
-**To test in T10, in this order:**
+**Tested in T10, all four answered yes** (details in `validation.md`):
 1. A wheel task runs on the Free Edition, and its packages can be installed. Outbound internet there is limited.
 2. `WorkspaceClient()` inside the job signs in as the owner with no browser.
 3. The restricted identity can be given `CAN MANAGE RUN`, can start the job, and is refused when it edits it.

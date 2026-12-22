@@ -11,7 +11,7 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R7, R8
 
-- [ ] With a throwaway wheel, answer the four questions in `plan.md` about the Databricks job. Record each answer.
+- [x] With a throwaway wheel, answer the four questions in `plan.md` about the Databricks job. Record each answer.
 - [ ] Test the Google login from GitHub. It needs a workflow on `main`, so it uses one small pull request that the owner merges.
 - [ ] Remove the throwaway job and workflow.
 - [ ] Stop: the owner sees the answers. If one is no, change the spec and plan first.

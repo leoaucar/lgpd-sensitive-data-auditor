@@ -7,7 +7,7 @@ The four specs of the MVP, in order, and what comes after them. Each `spec.md` h
 | 1 | [`data_foundation`](2026-12-21-data_foundation/spec.md) | T0–T3b | done, 2026-12-21 |
 | 2 | [`deterministic_audit`](2026-12-21-deterministic_audit/spec.md) | T4–T6 | done, 2026-12-21 |
 | 3 | [`agent_enrichment`](2026-12-22-agent_enrichment/spec.md) | T7–T9 | done, 2026-12-22 |
-| 4 | [`routine_inspections`](2026-12-22-routine_inspections/spec.md) | T10–T12 | approved |
+| 4 | [`routine_inspections`](2026-12-22-routine_inspections/spec.md) | T10–T12 | implementing |
 
 ## Done
 

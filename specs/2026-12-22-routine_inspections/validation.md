@@ -45,7 +45,22 @@ The manual checks on GitHub need the workflow on `main`.
 
 ## Answers from T10
 
-None yet.
+Tested on 2026-12-22 with a throwaway package and job, both removed afterwards. V12 and V13 repeat these tests on the real job.
+
+| Question | Answer |
+|---|---|
+| Does a wheel task run on the Free Edition, with its packages? | Yes. Python 3.12.3, 31 to 47 seconds per run, all six packages installed from the internet |
+| Does `WorkspaceClient()` sign in as the owner with no browser? | Yes, both for the API and for SQL on the warehouse |
+| Can the restricted identity start the job? | Refused before the grant, allowed with `CAN MANAGE RUN`. It can also read how the run ended |
+| Can it change the job? | No. Refused: editing the job, changing who it runs as, raising its own permission, replacing the package, deleting the job |
+| Does a run it starts still run as the owner? | Yes, both for the API and for SQL |
+| Can it pass its own parameters? | **Yes.** Databricks accepted one and handed it to the code |
+| Does Vertex AI accept the direct login from GitHub? | Not tested yet. Google's docs don't settle it |
+
+Two consequences for T12:
+
+- **Parameters:** Databricks doesn't block them, so our entry point must refuse to run if it gets any. A test covers it.
+- **Package versions:** the job installed a newer `databricks-sdk` (0.180.0) than the locked one. The job must list the exact versions from `uv.lock`.
 
 ## Deviations
 
