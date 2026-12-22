@@ -7,7 +7,7 @@ The four specs of the MVP, in order, and what comes after them. Each `spec.md` h
 | 1 | [`data_foundation`](2026-12-21-data_foundation/spec.md) | T0–T3b | done, 2026-12-21 |
 | 2 | [`deterministic_audit`](2026-12-21-deterministic_audit/spec.md) | T4–T6 | done, 2026-12-21 |
 | 3 | [`agent_enrichment`](2026-12-22-agent_enrichment/spec.md) | T7–T9 | done, 2026-12-22 |
-| 4 | [`routine_inspections`](2026-12-22-routine_inspections/spec.md) | T10–T12 | implementing |
+| 4 | [`routine_inspections`](2026-12-22-routine_inspections/spec.md) | T10–T12 | done, 2026-12-22 |
 
 ## Done
 
@@ -20,21 +20,10 @@ Measurements without raw values, five finding types, the review queue and a scor
 ### 3. Agent enrichment
 An AI agent that explains each finding, cites the policy and proposes a fix, with checks and spending limits in code. All 27 checks pass. In three runs it reported P8 once, for the wrong reason, and raised one false alarm. It is useful for drafting text, not for finding problems.
 
-## Next
-
 ### 4. Routine inspections
-A weekly run that shows what changed. The results of spec 3 changed it: the weekly agent only explains, and doesn't look for problems.
+A weekly run, every Monday, that shows what is new, open, reopened, resolved or not checked, and opens a GitHub issue only when someone is needed. The audit runs as a Databricks job, and GitHub starts it with an identity that can't change it. All 26 checks have passed. A failing Databricks job was tested only in unit tests, not on GitHub.
 
-**Before starting (owner)**
-- [x] Create the spend cap for Vertex AI (confirmed on 2026-12-22), next to today's budget, which only sends alerts. A token quota was tested on 2026-12-22 and isn't enforced.
-
-The requirements are in its approved [`spec.md`](2026-12-22-routine_inspections/spec.md).
-
-**Main risk:** `auditor audit` signs in through a browser and runs on the owner's computer. The first task tests whether it can run as a Databricks job.
-
-**If time runs short, cut in this order:** exposure counts, reopened findings. Never cut the permission tests or the citation checks.
-
-## After spec 4
+## Next
 
 ### 5. Review and enrichment of the ANPD guidelines
 Spec 3 adds only a few ANPD excerpts. This spec reviews them and adds what is missing. It is written after spec 4.

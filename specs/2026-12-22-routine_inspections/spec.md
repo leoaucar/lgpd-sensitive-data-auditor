@@ -1,6 +1,6 @@
 # Spec: Routine inspections
 
-- **Status:** implementing
+- **Status:** done
 - **Created:** 2026-12-22
 - **Day:** 2, tasks T10–T12
 - **Depends on:** `2026-12-22-agent_enrichment`
@@ -57,13 +57,13 @@ Every week, the lakehouse is inspected without anyone starting it. People are to
 
 `validation.md` will hold at least one check per requirement. The spec is done when:
 
-- [ ] Between two runs, one problem is fixed by hand and one new one is planted. The second run shows one resolved, one new and the rest open.
-- [ ] Undoing the fix makes that finding reopened, with its human decision intact.
-- [ ] A rejected finding that gains another kind of data is marked as changed and opens an issue. One with only a different count doesn't.
-- [ ] A table that can't be measured leaves its findings as not checked.
-- [ ] One run started on GitHub finishes with no browser and opens one issue. Repeating it opens no second one.
-- [ ] The restricted identity can start the job and is refused when it tries to change it.
-- [ ] With the Google login broken, the inspection still finishes and says that the agent failed.
+- [x] Between two runs, one problem is fixed by hand and one new one is planted. The second run shows one resolved, one new and the rest open.
+- [x] Undoing the fix makes that finding reopened, with its human decision intact.
+- [x] A rejected finding that gains another kind of data is marked as changed and opens an issue. One with only a different count doesn't.
+- [x] A table that can't be measured leaves its findings as not checked.
+- [x] One run started on GitHub finishes with no browser and opens one issue. Repeating it opens no second one.
+- [x] The restricted identity can start the job and is refused when it tries to change it.
+- [x] With the Google login broken, the inspection still finishes and says that the agent failed.
 
 ## Risks
 
