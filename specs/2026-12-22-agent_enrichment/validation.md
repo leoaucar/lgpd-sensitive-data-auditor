@@ -15,7 +15,7 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V3 | R2 | Each of the ten questions returns the expected provision in the top 3. Git shows the questions were committed before the search | Unit | pass, 2026-12-22, after two changes to the search (see Deviations) |
 | V26 | R1, R2 | With the ANPD texts added, all thirteen questions still find their provision, every ANPD text has a kind, link and date, and the owner has checked the excerpts | Unit and manual | pass, 2026-12-22, with no change to the search. The excerpts were accepted by the owner |
 | V4 | R3 | The agent is offered exactly three read tools and one submit tool, and no tool accepts SQL | Unit | pass, 2026-12-22 |
-| V5 | R3 | Every generated CPF is searched for in the new queue columns, `audit.agent_*`, the text sent to the model and the logs. None is found | Integration | pass, 2026-12-22, with a scripted agent. The output of the first real run is still to be searched |
+| V5 | R3 | Every generated CPF is searched for in the new queue columns, `audit.agent_*`, the text sent to the model and the logs. None is found | Integration | pass, 2026-12-22. A scripted agent's messages, the saved tables and the output of the three real runs were searched. The real runs' messages aren't kept, but the same code builds them |
 | V6 | R4 | As the restricted identity, reading each Bronze, Silver and vault table and every Gold table except the queue is refused. So is changing the inventory, the measurements or the audit runs | Integration | pass, 2026-12-22 |
 | V7 | R5 | A status, name and note set by hand are unchanged after an agent run as the restricted identity, and no row disappears | Integration | pass, 2026-12-22 |
 | V8 | R5 | The agent's SQL has no `DELETE`, and never updates a human column | Unit | pass, 2026-12-22 |
@@ -27,15 +27,16 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V14 | R11 | A scripted agent that never stops is stopped by the call limit, the input limit and the output limit, one test each. No call is made that wouldn't fit | Unit | pass, 2026-12-22 |
 | V15 | R11 | A run that reaches a limit is recorded as `incomplete`, and a failed call is charged at its maximum | Unit | pass, 2026-12-22 |
 | V16 | R11 | SDK retries and automatic function calling are off, and the token count covers the tool descriptions | Unit, and one real call | pass, 2026-12-22, after a fix. In the real call, Google's own count was too low (see Deviations) |
-| V17 | R12 | With no Google settings, `audit` and `evaluate` give the same seven findings and the same score, even after an agent run | Integration | 2026-12-22: the score reads only the rules' findings, even with an agent finding in the queue. A new audit after a real agent run is not run yet |
+| V17 | R12 | With no Google settings, `audit` and `evaluate` give the same seven findings and the same score, even after an agent run | Integration | pass, 2026-12-22. After the three real runs, a new audit and score with Google blocked gave the same seven findings and the same score |
 | V18 | R12 | A queue created before this spec gets the new columns and keeps its rows and decisions | Integration | pass, 2026-12-22, on the real queue: 14 columns became 20, and the 7 rows, their keys and human columns were identical |
 | V19 | R13 | The prompt names no planted column and doesn't mention health codes. The agent code never reads the ground truth | Unit | pass, 2026-12-22 |
-| V20 | R13 | Three complete runs on one audit, with the same prompt hash, are scored | Manual | not run |
+| V20 | R13 | Three complete runs on one audit, with the same prompt hash, are scored | Manual | pass, 2026-12-22. Three complete runs, prompt `fd2708043f08`, code `e91e6e8` |
 | V21 | R14 | On made-up runs, the scores, rejections, citation quality and the "flag everything" line are computed correctly | Unit | pass, 2026-12-22 |
-| V22 | R14 | `eval/reports/day2.md` is saved and lists everything in R14 | Manual | not run |
-| V23 | R15 | The code guide covers all new code, links work, and the README's commands work as written | Unit and manual | not run |
+| V22 | R14 | `eval/reports/day2.md` is saved and lists everything in R14 | Manual | pass, 2026-12-22 |
+| V23 | R15 | The code guide covers all new code, links work, and the README's commands work as written | Unit and manual | pass, 2026-12-22. `explain`, `compare`, `audit` and `evaluate` were run. The account-free commands and `day1` were not run again from a fresh clone |
 | V24 | R3 | Only `adapters/` imports `google.genai`, and the test fails when that is broken | Unit | pass, 2026-12-22. The test was first shown to fail |
-| V25 | R7 | The owner reads the seven explanations of one run: they are in Brazilian Portuguese, and the proposed fixes make sense | Manual | not run |
+| V25 | R7 | The owner reads the seven explanations of one run: they are in Brazilian Portuguese, and the proposed fixes make sense | Manual | pass, 2026-12-22: accepted by the owner |
+| V27 | R16 | Both READMEs have the same commands, links and scores, the landing page links to both, and the owner has read the Portuguese one | Unit and manual | 2026-12-22: pass. The test passes, and the owner accepted the text |
 
 V6 replaces part of a finished check of `deterministic_audit`, which proved that the restricted identity couldn't change the queue. The owner decided this on 2026-12-22.
 
@@ -73,3 +74,16 @@ None. Any change after the first run on the demo is recorded here with its reaso
 - **Google's token count is too low (T8).** One real call with an invented table (2026-12-22, `gemini-3.5-flash-lite`) was counted as 112 tokens and used 417 in and 23 out. Free counts showed that the tools' names and descriptions are included, but not their parameters. As planned, the tools' full text is now counted instead. That gives about 780 for the same call, so it errs on the safe side. Still unknown: whether the count is also low for a longer conversation. The first runs in T9 will show it.
 - **The adapter catches every error,** and keeps only its kind. The SDK can use different HTTP libraries, and an error that got through would skip the budget.
 - **The Databricks agent tests put the queue back (T9).** They clear the explanations and any agent findings, run a scripted agent, then restore the queue's earlier version, so no made-up text stays in it. They also start a new audit, so real agent runs must be repeated before `compare` is used again.
+
+## What the real runs showed
+
+The prompt wasn't changed after them.
+
+- **P8 was reported in one run of three, for the wrong reason.** The text calls `cod_ref` an internal reference code and never mentions health. It counts as found, because the score compares the column and the type of finding, not the explanation.
+- **D2 was reported in one run of three.** So the agent alone isn't a reliable detector.
+- **P5 was explained in only one run of three.** In every run the first try used the wrong evidence ID, and in two runs no other suggestion followed. The likely cause is that the finding names three columns joined with "+", which no tool accepts as one name. The conversation isn't saved, so this isn't confirmed.
+- **Few citations are the expected ones:** 1, 1 and 2 of 7. This measures agreement with our own illustrative map, so another article isn't always wrong. Some are clearly weak, though: `deficiencia` cites art. 11 par. 4, about sharing health data for profit, and one text calls CPFs and phones "sensitive data", which they aren't under art. 5, II.
+
+## Not run again
+
+`test_lakehouse.py` was last run for `data_foundation`. It needs a `reset`, which would delete the queue and its explanations. V6 checks the permissions on the full dataset instead.

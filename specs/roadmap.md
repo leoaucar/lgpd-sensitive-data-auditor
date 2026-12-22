@@ -6,7 +6,7 @@ The four specs of the MVP, in order, and what comes after them. Each `spec.md` h
 |---|---|---|---|
 | 1 | [`data_foundation`](2026-12-21-data_foundation/spec.md) | T0–T3b | done, 2026-12-21 |
 | 2 | [`deterministic_audit`](2026-12-21-deterministic_audit/spec.md) | T4–T6 | done, 2026-12-21 |
-| 3 | [`agent_enrichment`](2026-12-22-agent_enrichment/spec.md) | T7–T9 | implementing |
+| 3 | [`agent_enrichment`](2026-12-22-agent_enrichment/spec.md) | T7–T9 | done, 2026-12-22 |
 | 4 | `routine_inspections` | T10–T12 | not written yet |
 
 ## Done
@@ -17,18 +17,10 @@ A synthetic lakehouse (Bronze, Silver, Gold and a vault), its data contract, the
 ### 2. Deterministic audit
 Measurements without raw values, five finding types, the review queue and a score, with no AI. All 22 checks pass. Precision 7/7 and recall 7/8: P8, the health codes in `cod_ref`, is the known miss.
 
-## Next
-
 ### 3. Agent enrichment
-An AI agent explains each finding, cites the policy and proposes a fix. In short:
+An AI agent that explains each finding, cites the policy and proposes a fix, with checks and spending limits in code. All 27 checks pass. In three runs it reported P8 once, for the wrong reason, and raised one false alarm. It is useful for drafting text, not for finding problems.
 
-- A policy text to cite, and a search over it.
-- Three read tools, no raw values and no free SQL.
-- Every suggestion is checked before it is saved.
-- Hard limits on tokens and steps.
-- A side-by-side comparison with the rules, over three agent runs.
-
-The numbered requirements are in its [`spec.md`](2026-12-22-agent_enrichment/spec.md).
+## Next
 
 ### 4. Routine inspections
 A weekly run that shows what changed. It is written after spec 3 is validated, because the results may change it.
@@ -45,13 +37,13 @@ A weekly run that shows what changed. It is written after spec 3 is validated, b
 - **R6. Few secrets.** The Google login is keyless and limited to this repo. Databricks needs one stored secret, for the restricted identity only.
 - **R7. One GitHub Issue per run with new findings.** It is labelled synthetic, holds no raw values, and a rerun doesn't duplicate it.
 - **R8. Visible failures.** A run that stops or has gaps never looks clean.
-- **R9. Documentation.** README v2, a short `README.pt-BR.md` and the Day 2 learning notes.
+- **R9. Documentation.** Both READMEs, in English and Portuguese, and the Day 2 learning notes.
 
 **Acceptance:** two runs, with one manual fix and one new violation between them, show new, open and resolved findings.
 
 **Main risk:** `auditor audit` signs in through a browser and runs on the owner's computer. The first task tests whether it can run as a Databricks job.
 
-**If time runs short, cut in this order:** exposure counts, reopened findings, the Portuguese README. Never cut the permission tests or the citation checks.
+**If time runs short, cut in this order:** exposure counts, reopened findings. Never cut the permission tests or the citation checks.
 
 ## After spec 4
 

@@ -1,6 +1,6 @@
 # Spec: Agent enrichment
 
-- **Status:** implementing
+- **Status:** done
 - **Created:** 2026-12-22
 - **Day:** 2, tasks T7–T9
 - **Depends on:** `2026-12-21-deterministic_audit`
@@ -54,6 +54,7 @@ An AI agent adds a cited explanation and a proposed fix to each finding, and may
 - **R13. Fair comparison.** Rules and agent are scored on the same audit. The agent runs three times, because its answers can vary, and every score is shown. The agent gets no hint about the planted cases, and its instructions aren't tuned to improve the score.
 - **R14. Honest report.** The saved report lists hits, misses, false alarms, rejected suggestions, tokens used, and how often the cited article is the expected one. It is published whichever side wins.
 - **R15. Documentation.** The README, architecture and code guide describe the agent, what it can write and its limits.
+- **R16. Two languages.** Added by the owner on 2026-12-22. `README.en.md` and `README.pt.md` say the same thing in English and Brazilian Portuguese, and `README.md` links to both.
 
 ## Acceptance
 

@@ -57,9 +57,9 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - [x] Write the two agent `MERGE` statements.
 - [x] Replace the test that the restricted identity can't change the queue with the test in R5.
 - [x] Write the prompt and the loop, using the library contract and the fake. Commit them.
-- [ ] Stop: owner approves the first real run on the demo.
-- [ ] Run `auditor explain --runs 3`, then `auditor compare`.
-- [ ] Update the README, architecture, code guide, `tech-stack.md`, and the commands and language rule in `AGENTS.md`.
+- [x] Stop: owner approves the first real run on the demo.
+- [x] Run `auditor explain --runs 3`, then `auditor compare`.
+- [x] Update the README, architecture, code guide, `tech-stack.md`, and the commands and language rule in `AGENTS.md`.
 
 **Done when:** every acceptance check in `validation.md` has been run and recorded.
 
@@ -68,10 +68,19 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - Which identity does what, and what a stolen agent password could do.
 - What the comparison proves, next to "flag everything".
 
+## T9b. READMEs in two languages
+
+**Covers:** R16. Added by the owner on 2026-12-22.
+
+- [x] Move the full text to `README.en.md`, translate it in `README.pt.md`, and make `README.md` a short page that links to both.
+- [x] Test that both have the same commands, links and scores.
+
+**Done when:** V27 passes.
+
 ## Closing the spec
 
-- [ ] Run every check in `validation.md` at full size and record the real results.
-- [ ] Owner accepts, and the status becomes `done`.
+- [x] Run every check in `validation.md` at full size and record the real results.
+- [x] Owner accepts, and the status becomes `done`.
 
 ## If the day runs long
 

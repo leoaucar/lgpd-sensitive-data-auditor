@@ -452,7 +452,8 @@ Each data table has two files. `*.create.sql` runs once, when the table doesn't 
 | `silver/atendimentos` | Visits, with the notes masked |
 | `gold/resumo_faixa_etaria` | People per age band and sex. `HAVING` leaves out groups under 10 |
 | `gold/perfil_territorial` | People per birth date, CEP and sex. Its groups are tiny on purpose (P5) |
-| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read |
+| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read and write |
+| `audit/agent.sql` | The agent's runs and log, and what its identity may write |
 | `audit/functions.sql` | The detectors as SQL, so values never leave Databricks. The patterns come from `detectors.py` |
 
 ---
@@ -524,6 +525,8 @@ A standalone script that tested each uncertain platform feature before anything 
 | `eval/policy_questions.yaml` | Questions that test the policy search, written before the text or code they test |
 | `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
 | `eval/reports/day1.md` | The latest score, written by `auditor evaluate` |
+| `eval/reports/day2.md` | The rules next to three agent runs, written by `auditor compare` |
+| `README.md`, `README.en.md`, `README.pt.md` | A short landing page, and the full text in two languages |
 | `docs/learning/` | What was learned each day, with interview questions |
 | `specs/` | What was asked, how it was planned and the result of every check |
 | `DATA_NOTICE.md` | Why the data can't be real |

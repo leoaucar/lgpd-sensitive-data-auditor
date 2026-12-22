@@ -45,7 +45,7 @@ Each spec is a folder, `specs/YYYY-MM-DD-spec_name/` (date created, name in snak
 
 ## Language
 
-Code, docs and commits are in English. Column names, LGPD text and synthetic data stay in Portuguese, and the AI agent writes its explanations and proposed fixes in Brazilian Portuguese.
+Code, docs and commits are in English, except `README.pt.md`. A change to `README.en.md` is made there too. Column names, LGPD text and synthetic data stay in Portuguese, and the AI agent writes its explanations and proposed fixes in Brazilian Portuguese.
 
 ## Commands
 
