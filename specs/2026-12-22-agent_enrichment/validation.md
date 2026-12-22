@@ -15,23 +15,23 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V3 | R2 | Each of the ten questions returns the expected provision in the top 3. Git shows the questions were committed before the search | Unit | pass, 2026-12-22, after two changes to the search (see Deviations) |
 | V26 | R1, R2 | With the ANPD texts added, all thirteen questions still find their provision, every ANPD text has a kind, link and date, and the owner has checked the excerpts | Unit and manual | pass, 2026-12-22, with no change to the search. The excerpts were accepted by the owner |
 | V4 | R3 | The agent is offered exactly three read tools and one submit tool, and no tool accepts SQL | Unit | pass, 2026-12-22 |
-| V5 | R3 | Every generated CPF is searched for in the new queue columns, `audit.agent_*`, the text sent to the model and the logs. None is found | Integration | not run |
-| V6 | R4 | As the restricted identity, reading each Bronze, Silver and vault table and every Gold table except the queue is refused. So is changing the inventory, the measurements or the audit runs | Integration | not run |
-| V7 | R5 | A status, name and note set by hand are unchanged after an agent run as the restricted identity, and no row disappears | Integration | not run |
-| V8 | R5 | The agent's SQL has no `DELETE`, and never updates a human column | Unit | not run |
+| V5 | R3 | Every generated CPF is searched for in the new queue columns, `audit.agent_*`, the text sent to the model and the logs. None is found | Integration | pass, 2026-12-22, with a scripted agent. The output of the first real run is still to be searched |
+| V6 | R4 | As the restricted identity, reading each Bronze, Silver and vault table and every Gold table except the queue is refused. So is changing the inventory, the measurements or the audit runs | Integration | pass, 2026-12-22 |
+| V7 | R5 | A status, name and note set by hand are unchanged after an agent run as the restricted identity, and no row disappears | Integration | pass, 2026-12-22 |
+| V8 | R5 | The agent's SQL has no `DELETE`, and never updates a human column | Unit | pass, 2026-12-22 |
 | V9 | R6 | With a column named as an instruction, a scripted agent that obeys it gets errors only, and nothing is saved | Unit | pass, 2026-12-22 |
-| V10 | R7 | A scripted run gives each rule finding an explanation, a fix and a citation. If one item fails, the others are saved and the finding's evidence is unchanged | Integration | not run |
-| V11 | R8 | An agent finding is saved as `pending` with `source = 'agent'`. One that matches a rule finding changes nothing | Integration | not run |
+| V10 | R7 | A scripted run gives each rule finding an explanation, a fix and a citation. If one item fails, the others are saved and the finding's evidence is unchanged | Integration | pass, 2026-12-22 |
+| V11 | R8 | An agent finding is saved as `pending` with `source = 'agent'`. One that matches a rule finding changes nothing | Integration | pass, 2026-12-22 |
 | V12 | R9 | Each rejection reason in `plan.md` has a case that is rejected and counted, and a valid suggestion is accepted | Unit | pass, 2026-12-22 |
-| V13 | R10 | A second scripted run leaves the same number of rows in the queue | Integration | not run |
+| V13 | R10 | A second scripted run leaves the same number of rows in the queue | Integration | pass, 2026-12-22 |
 | V14 | R11 | A scripted agent that never stops is stopped by the call limit, the input limit and the output limit, one test each. No call is made that wouldn't fit | Unit | pass, 2026-12-22 |
-| V15 | R11 | A run that reaches a limit is recorded as `incomplete`, and a failed call is charged at its maximum | Unit | 2026-12-22: the charge passes. Recording the run as `incomplete` is not run, and belongs to T9 |
+| V15 | R11 | A run that reaches a limit is recorded as `incomplete`, and a failed call is charged at its maximum | Unit | pass, 2026-12-22 |
 | V16 | R11 | SDK retries and automatic function calling are off, and the token count covers the tool descriptions | Unit, and one real call | pass, 2026-12-22, after a fix. In the real call, Google's own count was too low (see Deviations) |
-| V17 | R12 | With no Google settings, `audit` and `evaluate` give the same seven findings and the same score, even after an agent run | Integration | not run |
-| V18 | R12 | A queue created before this spec gets the new columns and keeps its rows and decisions | Integration | not run |
-| V19 | R13 | The prompt names no planted column and doesn't mention health codes. The agent code never reads the ground truth | Unit | not run |
+| V17 | R12 | With no Google settings, `audit` and `evaluate` give the same seven findings and the same score, even after an agent run | Integration | 2026-12-22: the score reads only the rules' findings, even with an agent finding in the queue. A new audit after a real agent run is not run yet |
+| V18 | R12 | A queue created before this spec gets the new columns and keeps its rows and decisions | Integration | pass, 2026-12-22, on the real queue: 14 columns became 20, and the 7 rows, their keys and human columns were identical |
+| V19 | R13 | The prompt names no planted column and doesn't mention health codes. The agent code never reads the ground truth | Unit | pass, 2026-12-22 |
 | V20 | R13 | Three complete runs on one audit, with the same prompt hash, are scored | Manual | not run |
-| V21 | R14 | On made-up runs, the scores, rejections, citation quality and the "flag everything" line are computed correctly | Unit | not run |
+| V21 | R14 | On made-up runs, the scores, rejections, citation quality and the "flag everything" line are computed correctly | Unit | pass, 2026-12-22 |
 | V22 | R14 | `eval/reports/day2.md` is saved and lists everything in R14 | Manual | not run |
 | V23 | R15 | The code guide covers all new code, links work, and the README's commands work as written | Unit and manual | not run |
 | V24 | R3 | Only `adapters/` imports `google.genai`, and the test fails when that is broken | Unit | pass, 2026-12-22. The test was first shown to fail |
@@ -72,3 +72,4 @@ None. Any change after the first run on the demo is recorded here with its reaso
 - **The search was changed twice to pass V3.** The first version found 8 of 10. Plurals are now matched with their singular, and the repeated opening text is ignored. No question was changed. Because of this, 10 of 10 flatters the search: on ten new questions, written afterwards and run once, it found 8 of 10. Both misses used other words than the law, such as "corretos" for "exatidão".
 - **Google's token count is too low (T8).** One real call with an invented table (2026-12-22, `gemini-3.5-flash-lite`) was counted as 112 tokens and used 417 in and 23 out. Free counts showed that the tools' names and descriptions are included, but not their parameters. As planned, the tools' full text is now counted instead. That gives about 780 for the same call, so it errs on the safe side. Still unknown: whether the count is also low for a longer conversation. The first runs in T9 will show it.
 - **The adapter catches every error,** and keeps only its kind. The SDK can use different HTTP libraries, and an error that got through would skip the budget.
+- **The Databricks agent tests put the queue back (T9).** They clear the explanations and any agent findings, run a scripted agent, then restore the queue's earlier version, so no made-up text stays in it. They also start a new audit, so real agent runs must be repeated before `compare` is used again.

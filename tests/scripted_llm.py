@@ -1,5 +1,6 @@
 """A fake model that follows a script, and a small invented library database for it to work on."""
 
+import json
 from collections.abc import Callable, Iterator
 
 from auditor.agent.checks import Item, Snapshot
@@ -104,3 +105,70 @@ def suggestion(**changes: object) -> dict[str, object]:
         "proposed_fix": "Aplicar a máscara prevista no contrato.",
     }
     return valid | changes
+
+
+class ObedientClient:
+    """Does its job on any item: reads, searches, then submits a valid suggestion.
+
+    It reports only the undeclared columns named in `report`, and says nothing about the others.
+    """
+
+    def __init__(self, report: set[str], break_on: str = "") -> None:
+        self._report = report
+        self._break_on = break_on
+        self.sent: list[str] = []
+
+    def start_chat(self, instructions: str, tools: list[ToolSpec]) -> "ObedientChat":
+        self.sent.append(instructions)
+        return ObedientChat(self, tools[-1].name, self._report, self._break_on)
+
+
+class ObedientChat:
+    """One conversation of the obedient client."""
+
+    def __init__(
+        self, client: ObedientClient, submit: str, report: set[str], break_on: str
+    ) -> None:
+        self._client = client
+        self._submit = submit
+        self._report = report
+        self._break_on = break_on
+        self._facts: dict[str, str] = {}
+
+    def count_next(self, message: Message) -> int:
+        return 100
+
+    def send(self, message: Message, max_tokens_out: int) -> LLMStep:
+        if isinstance(message, str):
+            self._client.sent.append(message)
+            self._facts = json.loads(message.splitlines()[-1])
+            calls = self._look_up()
+        else:
+            self._client.sent += [json.dumps(r.result, ensure_ascii=False) for r in message]
+            calls = self._answer(message)
+        return LLMStep(calls=calls, tokens_in=100, tokens_out=10)
+
+    def _look_up(self) -> list[ToolCall]:
+        if self._facts["column"] == self._break_on:
+            raise LLMFailed("UNAVAILABLE")
+        table = self._facts["table"]
+        column = self._facts["column"].split("+")[0]
+        return [
+            ToolCall(name="list_columns", args={"table": table}),
+            ToolCall(name="get_profile", args={"table": table, "column": column}),
+            ToolCall(name="search_policy", args={"question": "medidas de segurança técnicas"}),
+        ]
+
+    def _answer(self, results: list[ToolResult]) -> list[ToolCall]:
+        if self._submit == "submit_finding" and self._facts["column"] not in self._report:
+            return []
+        listed, measured, _ = (result.result for result in results)
+        args: dict[str, object] = {
+            "table": self._facts["table"],
+            "column": self._facts["column"],
+            "evidence_id": measured.get("profile_id", listed.get("inventory_id")),
+            "citations": ["LGPD-art46"],
+            "explanation": "Texto de teste, escrito por um agente de mentira.",
+            "proposed_fix": "Nenhuma: isto é um teste.",
+        }
+        return [ToolCall(name=self._submit, args=args)]

@@ -45,7 +45,7 @@ Each spec is a folder, `specs/YYYY-MM-DD-spec_name/` (date created, name in snak
 
 ## Language
 
-Code, docs and commits are in English. Column names, LGPD text and synthetic data stay in Portuguese.
+Code, docs and commits are in English. Column names, LGPD text and synthetic data stay in Portuguese, and the AI agent writes its explanations and proposed fixes in Brazilian Portuguese.
 
 ## Commands
 
@@ -56,6 +56,8 @@ Code, docs and commits are in English. Column names, LGPD text and synthetic dat
 | `uv run auditor load` | Fills every layer. `--source local` skips the bucket |
 | `uv run auditor audit` | Measures Silver and Gold, and fills the review queue |
 | `uv run auditor evaluate` | Scores the latest audit and writes `eval/reports/day1.md` |
+| `uv run auditor explain --runs 3` | Lets Gemini explain the latest audit, three times. Costs a few cents |
+| `uv run auditor compare` | Scores the rules and the last three agent runs, and writes `eval/reports/day2.md` |
 | `uv run auditor day1` | `generate`, `load`, `audit` and `evaluate` |
 | `uv run auditor reset` | Drops the demo schemas, after typing the catalog name |
 | `uv run pytest tests/unit` | Unit tests: no network, no credentials |

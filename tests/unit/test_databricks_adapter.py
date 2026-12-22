@@ -74,6 +74,7 @@ def test_every_sql_file_is_used_and_has_its_values() -> None:
     tables = [table for step in [BRONZE, *AFTER_BRONZE] for table in step]
     expected = {SQL / "setup" / "setup.sql"}
     expected |= {SQL / "audit" / "tables.sql", SQL / "audit" / "functions.sql"}
+    expected |= {SQL / "audit" / "agent.sql"}
     for table in tables:
         schema, name = table.split(".")
         expected |= {SQL / schema / f"{name}.create.sql", SQL / schema / f"{name}.load.sql"}

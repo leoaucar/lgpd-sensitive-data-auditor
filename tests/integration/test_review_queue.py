@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import pytest
 
 from auditor.adapters.databricks.sink import read_latest_run
-from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner
+from auditor.adapters.databricks.sql_runner import SqlRunner
 from auditor.cli import CONTRACTS, audit
 from auditor.config import CATALOG, ROOT
 from auditor.core.contract import load_contracts
@@ -115,18 +115,3 @@ def test_v17_a_human_decision_survives_a_second_audit(audits: TwoAudits) -> None
     assert audits.decision_after == DECISION
     first_seen, last_seen = audits.seen_after
     assert last_seen == audits.second.run_id != first_seen
-
-
-def test_the_restricted_identity_reads_the_queue_but_cannot_change_it(
-    owner: SqlRunner, restricted: SqlRunner, audits: TwoAudits
-) -> None:
-    assert restricted.count("SELECT count(*) FROM gold.review_queue", "read") == audits.rows_after
-    for statement in (
-        "UPDATE gold.review_queue SET status = 'aceito' WHERE false",
-        "DELETE FROM gold.review_queue WHERE false",
-        "INSERT INTO gold.review_queue SELECT * FROM gold.review_queue WHERE false",
-    ):
-        with pytest.raises(QueryFailed) as refused:
-            restricted.run(statement, "change the queue")
-        permission_errors = ("INSUFFICIENT_PERMISSIONS", "PERMISSION_DENIED")
-        assert refused.value.error_class.startswith(permission_errors), str(refused.value)

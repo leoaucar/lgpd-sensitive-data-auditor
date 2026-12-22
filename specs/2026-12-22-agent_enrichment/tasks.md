@@ -52,11 +52,11 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R4, R5, R7, R8, R10, R12, R13, R14, R15
 
-- [ ] Add the queue columns, the two tables and the grants, keeping existing rows and decisions.
-- [ ] Set `source` in the rules' `MERGE`, and make `evaluate` read only the rules' findings.
-- [ ] Write the two agent `MERGE` statements.
-- [ ] Replace the test that the restricted identity can't change the queue with the test in R5.
-- [ ] Write the prompt and the loop, using the library contract and the fake. Commit them.
+- [x] Add the queue columns, the two tables and the grants, keeping existing rows and decisions.
+- [x] Set `source` in the rules' `MERGE`, and make `evaluate` read only the rules' findings.
+- [x] Write the two agent `MERGE` statements.
+- [x] Replace the test that the restricted identity can't change the queue with the test in R5.
+- [x] Write the prompt and the loop, using the library contract and the fake. Commit them.
 - [ ] Stop: owner approves the first real run on the demo.
 - [ ] Run `auditor explain --runs 3`, then `auditor compare`.
 - [ ] Update the README, architecture, code guide, `tech-stack.md`, and the commands and language rule in `AGENTS.md`.

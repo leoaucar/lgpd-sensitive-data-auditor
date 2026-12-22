@@ -129,6 +129,20 @@ class LLMStep(Model):
     tokens_out: NonNegativeInt
 
 
+class SuggestionRecord(Model):
+    """What came out of one attempt of the agent. A rejected text is never kept."""
+
+    contract_id: str
+    table: TableRef
+    column: str
+    finding_type: FindingType
+    kind: Literal["explain", "look"]
+    outcome: Literal["accepted", "rejected", "nothing", "failed"]
+    reason: str = ""
+    evidence_id: str = ""
+    citations: list[str] = Field(default_factory=list)
+
+
 class UpsertResult(Model):
     """How many findings a save added and how many it refreshed."""
 

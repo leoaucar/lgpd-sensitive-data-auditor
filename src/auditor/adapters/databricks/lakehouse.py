@@ -30,6 +30,16 @@ DETECTOR_PATTERNS = {
     "phone_in_text": PHONE_IN_TEXT,
 }
 
+# Added to the queue after it was first released, so an older one gets them without a reset.
+QUEUE_COLUMNS = {
+    "source": "Who found it: rules or agent",
+    "explanation": "WRITTEN BY AI. Check it before relying on it",
+    "proposed_fix": "WRITTEN BY AI. Never applied automatically",
+    "cited_chunks": "The policy provisions that the AI cites",
+    "ai_model": "The model that wrote the explanation",
+    "explained_run": "The agent run that wrote the explanation",
+}
+
 
 class WrongDataset(Exception):
     """Bronze already holds a different dataset."""
@@ -79,6 +89,29 @@ class Lakehouse:
         with ThreadPoolExecutor(max_workers=2) as pool:
             # list() waits for both files, and raises the error if one failed.
             list(pool.map(lambda path: self._run_file(path, values), files))
+        self._extend_queue()
+        self._run_file(SQL / "audit" / "agent.sql", {"restricted_id": self._restricted_id})
+
+    def _extend_queue(self) -> None:
+        """Add the columns that an older queue doesn't have. Its rows and decisions stay."""
+        rows = self._runner.run(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'gold' AND table_name = 'review_queue'",
+            "read the queue's columns",
+        )
+        existing = {row[0] for row in rows}
+        missing = {name: text for name, text in QUEUE_COLUMNS.items() if name not in existing}
+        if missing:
+            columns = ", ".join(f"{name} STRING COMMENT '{text}'" for name, text in missing.items())
+            self._runner.run(
+                f"ALTER TABLE gold.review_queue ADD COLUMNS ({columns})", "extend the queue"
+            )
+        # Only the rules existed before this column did. Checked every time, in case a run stopped
+        # between the two statements.
+        self._runner.run(
+            "UPDATE gold.review_queue SET source = 'rules' WHERE source IS NULL",
+            "label the older findings",
+        )
 
     def check_dataset(self, file_names: dict[str, str]) -> None:
         """Stop if Bronze already holds other files, because loading would mix them."""
