@@ -22,6 +22,9 @@ The entry point. `uv run auditor ...` calls `main`.
 | `attempt` | Inside `measure`: measures one table, and turns a failure into its error class so the others continue |
 | `Measurements` | What `measure` returns: columns, protections, profiles, and the tables that failed |
 | `AuditResult` | What `audit` returns: each table's error, the findings, and how many were new |
+| `read_changes`, `Changes` | Compares the latest run with the ones before it, and adds the exposure of the last two |
+| `measured` | Inside `read_changes`: the exposure of one run |
+| `print_changes` | Shows the states, the decisions and the exposure |
 | `NothingToAudit` | The layers have no tables. Without this, every declared column would be reported as missing |
 | `print_audit` | Shows which tables were checked and what was found |
 | `build_report` | The report of the latest run, as text |
@@ -170,6 +173,26 @@ The only module that reads the ground truth.
 | `short` | A table's name without the catalog |
 | `bullets` | A list, or "None." |
 | `ratio` | A share, with its counts next to the percentage |
+
+### `history.py`: what changed since the runs before
+
+| Name | What it does |
+|---|---|
+| `compare` | Gives each rule finding its state after the latest run, next to the person's decision |
+| `recorded_runs` | The finished runs, in order, from the first one that saved its findings. Refuses a run that stopped halfway |
+| `_saved_its_findings` | Tells a run that found nothing from an old one that didn't save what it found |
+| `_follow` | Walks through the runs and returns the final state, and the date it counts from |
+| `_was_checked` | Whether a missing finding is really gone |
+| `_changed_since_decision` | Whether there is a kind of data that the person couldn't have seen |
+| `waiting_from_agent` | The agent's findings that nobody decided on |
+| `exposure` | Counts one run's findings, undeclared columns and checked tables |
+| `State` | The five states |
+| `FindingKey` | What makes two findings the same problem |
+| `SeenFinding`, `PastRun` | A finding as one run saw it, and one run |
+| `QueueEntry` | A row of the review queue, as it is now |
+| `Change`, `Exposure` | The answers: one finding's state, and one run's totals |
+
+**Worth knowing:** a run is compared with the last one that *checked the table*, not simply the last one. Otherwise, one week without access would make every finding look new again.
 
 ### `comparison.py`: the rules next to the agent
 
@@ -403,6 +426,13 @@ The one module in the package, outside the adapters, that may import platform co
 
 **Worth knowing:** the query first turns the table into one long list of values with `stack`. Each measurement is then written once and the table is read once, however many columns it has.
 
+### `history.py`: reads the past runs
+
+| Name | What it does |
+|---|---|
+| `read_history` | Reads every run and the queue, with four queries at once. It only reads |
+| `_key` | Turns the four key columns into a `FindingKey` |
+
 ### `sink.py`: saves the results, and reads them back
 
 | Name | What it does |
@@ -411,6 +441,8 @@ The one module in the package, outside the adapters, that may import platform co
 | `AuditLog.start` | Saves the run as `running`. If it stops halfway, it stays that way |
 | `AuditLog.save_inventory` | Every column, with its tags and mask |
 | `AuditLog.save_profiles` | For each table, one row for the whole table and one per column |
+| `AuditLog.save_findings` | What this run found, with the status that each finding has in the queue at that moment |
+| `read_columns` | Every column that existed in one run |
 | `AuditLog.save_coverage` | Which tables were measured, and the kind of error of each one that wasn't |
 | `AuditLog.finish` | How the run ended: `completed`, or `completed_with_gaps` |
 | `AuditLog._insert` | Adds rows to an audit table, sent as one parameter |
@@ -452,7 +484,7 @@ Each data table has two files. `*.create.sql` runs once, when the table doesn't 
 | `silver/atendimentos` | Visits, with the notes masked |
 | `gold/resumo_faixa_etaria` | People per age band and sex. `HAVING` leaves out groups under 10 |
 | `gold/perfil_territorial` | People per birth date, CEP and sex. Its groups are tiny on purpose (P5) |
-| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read and write |
+| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage, what each run found, and `gold.review_queue`, which the restricted identity can read and write |
 | `audit/agent.sql` | The agent's runs and log, and what its identity may write |
 | `audit/functions.sql` | The detectors as SQL, so values never leave Databricks. The patterns come from `detectors.py` |
 
@@ -499,6 +531,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_databricks_adapter.py` | Other catalogs are refused, and errors leak nothing |
 | `unit/test_detectors.py` | What is and isn't a CPF or a phone, and each limit just below and exactly on it |
 | `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
+| `unit/test_finding_states.py` | The state of a finding over several weeks, including unchecked and unfinished ones, and what changed since a decision |
 | `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
 | `unit/test_policy.py` | Every cited article has its text, and thirteen questions find the right provision |
@@ -509,9 +542,10 @@ A standalone script that tested each uncertain platform feature before anything 
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
 | `integration/test_agent_queue.py` | A fake agent as the restricted identity: decisions and evidence survive, and no CPF is saved or sent |
+| `integration/test_history.py` | Three audits in a row, with one problem fixed, one planted and one table that fails. It restores the demo |
 | `integration/test_review_queue.py` | Two audits in a row: no duplicates, a decision survives, and every finding can be traced |
 
-`detector_cases.py` holds the detector cases that the unit and the integration tests share. `scripted_llm.py` is a fake model that follows a script, with a small invented library database. `integration/conftest.py` holds the logins.
+`detector_cases.py` holds the detector cases that the unit and the integration tests share. `scripted_llm.py` is a fake model that follows a script, with a small invented library database. `integration/conftest.py` holds the logins, and `restored`, which puts the queue and the runs back after a test that audits.
 
 ## Other files
 

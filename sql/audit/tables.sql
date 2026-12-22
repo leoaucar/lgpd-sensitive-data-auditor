@@ -38,6 +38,21 @@ CREATE TABLE IF NOT EXISTS audit.table_coverage (
 )
 COMMENT 'SYNTHETIC DATA ONLY. Which tables were measured. One that was not is never "clean".';
 
+-- REVIEW: the queue keeps only the first and last run of a finding. This table keeps every run, so
+-- that "still open" and "came back" can be told apart. status_seen is a copy of the person's status
+-- at that moment, which tells the auditor what the person had seen without writing to the queue.
+CREATE TABLE IF NOT EXISTS audit.run_findings (
+  run_id STRING,
+  contract_id STRING,
+  table_name STRING,
+  column_name STRING,
+  finding_type STRING,
+  article_id STRING,
+  kinds STRING COMMENT 'What the detectors recognized, such as cpf+phone. Never a value.',
+  status_seen STRING COMMENT 'The status in the review queue when the run looked.'
+)
+COMMENT 'SYNTHETIC DATA ONLY. What each run found. The review queue holds the decisions.';
+
 -- REVIEW: the last three columns belong to people. The auditor writes them once, as 'pending',
 -- and never again.
 CREATE TABLE IF NOT EXISTS gold.review_queue (

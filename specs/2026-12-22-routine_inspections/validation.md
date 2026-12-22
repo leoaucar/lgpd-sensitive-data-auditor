@@ -16,16 +16,16 @@ The manual checks on GitHub need the workflow on `main`.
 
 | ID | Covers | Check | Type | Result |
 |---|---|---|---|---|
-| V1 | R1 | New, open, resolved and reopened are each decided correctly, with the right age | Unit | not run |
-| V2 | R1, R2 | After one unchecked week, a finding is open and not reopened | Unit | not run |
-| V3 | R2 | A table that can't be measured leaves its findings as not checked, on Databricks | Integration | not run |
-| V4 | R2 | A run that stopped halfway is never compared | Unit | not run |
-| V5 | R1, R3 | One problem fixed by hand and one planted between two runs give one resolved, one new and the rest open. Undoing the fix gives reopened, with the decision unchanged | Integration | not run |
-| V6 | R3 | No statement added by this spec writes a human column or deletes a row from the queue | Unit | not run |
-| V7 | R3b | A rejected finding that gains another kind of data is marked as changed. A different count, or a kind that disappears, is not | Unit | not run |
-| V8 | R3b | The mark goes away after a person decides again | Unit | not run |
-| V9 | R4 | An agent finding is listed apart and is never called resolved | Unit | not run |
-| V10 | R5 | The counts of two made-up runs are correct, side by side | Unit | not run |
+| V1 | R1 | New, open, resolved and reopened are each decided correctly, with the right age | Unit | Pass |
+| V2 | R1, R2 | After one unchecked week, a finding is open and not reopened | Unit | Pass |
+| V3 | R2 | A table that can't be measured leaves its findings as not checked, on Databricks | Integration | Pass. A view that fails with a cast error left its finding as not checked, with one table fewer checked |
+| V4 | R2 | A run that stopped halfway is never compared | Unit | Pass |
+| V5 | R1, R3 | One problem fixed by hand and one planted between two runs give one resolved, one new and the rest open. Undoing the fix gives reopened, with the decision unchanged | Integration | Pass. `deficiencia` fixed and `sexo` planted: 1 resolved, 1 new, 6 open. Undone: reopened, with its decision, name and note intact |
+| V6 | R3 | No statement added by this spec writes a human column or deletes a row from the queue | Unit | Pass |
+| V7 | R3b | A rejected finding that gains another kind of data is marked as changed. A different count, or a kind that disappears, is not | Unit | Pass, also on Databricks: a rejected column with phones was marked once it held CPFs too |
+| V8 | R3b | The mark goes away after a person decides again | Unit | Pass |
+| V9 | R4 | An agent finding is listed apart and is never called resolved | Unit | Pass |
+| V10 | R5 | The counts of two made-up runs are correct, side by side | Unit | Pass, also on Databricks. A run from before this spec shows "findings not recorded" (see Deviations) |
 | V11 | R6 | Two runs started together don't overlap | Manual | not run |
 | V12 | R7 | The job finishes with no browser and runs as the owner, even when the restricted identity started it | Integration | not run |
 | V13 | R7 | The restricted identity is refused when it edits the job, its identity or its permissions | Integration | not run |
@@ -40,7 +40,7 @@ The manual checks on GitHub need the workflow on `main`.
 | V22 | R12 | The issue holds no CPF, error message, AI text, name of a person or decision note. A hostile column name can't add Markdown or a mention | Unit | not run |
 | V23 | R12 | A real issue is searched for every generated CPF, and none is found | Manual | not run |
 | V24 | R13 | A job that fails, or never starts, gives an issue and a failed workflow | Unit and manual | not run |
-| V25 | R14 | All existing tests pass, and an audit still gives 7 findings, precision 7/7 and recall 7/8 | Unit and integration | not run |
+| V25 | R14 | All existing tests pass, and an audit still gives 7 findings, precision 7/7 and recall 7/8 | Unit and integration | T11 part, pass: 350 unit tests and 31 on Databricks. A real audit gives 7 findings, 7/7 and 7/8. `test_lakehouse.py` not run. To repeat after T12 |
 | V26 | R15 | The guide covers all new code, both READMEs match, and the learning notes exist | Unit and manual | not run |
 
 ## Answers from T10
@@ -69,4 +69,6 @@ Three consequences for T12:
 
 ## Deviations
 
-None yet.
+- **A wrong zero (T11).** The first real `auditor changes` showed "0 findings" for a run from before this spec. Its findings were never saved, so the right answer is "unknown". Fixed, with a test that fails without the fix.
+- **`test_lakehouse.py` wasn't run in T11.** It needs `auditor reset` first, which would delete the queue and its explanations. T11 adds one table and doesn't change how the lakehouse is built.
+- **All tests that audit now restore the demo.** Before, their runs stayed in the history, and `auditor changes` would have compared real runs with test ones.

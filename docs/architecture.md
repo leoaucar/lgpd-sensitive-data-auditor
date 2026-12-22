@@ -115,9 +115,21 @@ Running it again is safe. `COPY INTO` skips files it has already loaded, and the
 2. **Inventory:** read which columns exist, with their tags and masks.
 3. **Measure:** one query per table, up to four tables at once. Only counts, lengths and character shapes come back. A table that fails is recorded as "not checked".
 4. **Judge:** `evaluate()` compares the measurements with the contract, on your computer. It never sees a value or the ground truth.
-5. **Save:** the measurements first, then all findings in one `MERGE`. If the run stops earlier, the queue is unchanged.
+5. **Save:** the measurements first, then what this run found, then all findings in one `MERGE`. If the run stops earlier, the queue is unchanged.
 
 `auditor evaluate` then reads that run back and scores it against the ground truth.
+
+## What happens in `auditor changes`
+
+1. **Read** every run, what it checked and found, and the queue, signed in as the restricted identity.
+2. **Follow** each finding from run to run, in `core/history.py`. The result is one state: new, open, reopened, resolved or not checked.
+3. **Compare** the kinds of data found now with those the person saw when deciding. A new kind marks the finding as changed since the decision.
+
+A table that couldn't be measured says nothing about its findings, so they are "not checked" and never "resolved". Nothing is written, so a decision can't be touched.
+
+**How it knows what the person saw:** each audit saves a copy of the status next to what it found. The first run with a new status dates the decision, and the person must have seen the run before it.
+
+**For reviewers:** to repeat the same decision after a finding changed, set it to `pending`, wait for the next audit, and decide again. Without that step the auditor can't tell that you looked a second time.
 
 ## What happens in `auditor explain`
 
@@ -142,6 +154,7 @@ The model never sees a value, never writes SQL, and isn't told which article the
 | **Errors keep only their class** | Databricks messages can quote the value that failed | Debugging sometimes takes an extra step |
 | **SQL in files**, not in Python strings | The transformations can be read and reviewed on their own | Placeholders are filled in by a small function |
 | **Count in SQL, decide in Python** | Values stay in Databricks, and the rules can be tested without it | The CPF check exists twice, and a test compares both |
+| **Each run saves its own list of findings** | The queue alone can't tell "still open" from "came back" | One more table. Runs from before it can't be compared |
 | **Limits of 80%, 10% and 5 matches** | One random number in 100 looks like a CPF | A column with only a few CPFs is missed |
 | **One `MERGE` that never deletes** | A rerun can't lose a human decision | A fixed problem stays in the queue, with an older run |
 | **A hand-written agent loop**, not a framework | Every step is visible and can be tested with a scripted model | We write the limits and error handling ourselves |

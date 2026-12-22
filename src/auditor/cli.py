@@ -13,6 +13,7 @@ from auditor.adapters.databricks.agent_store import (
     read_agent_runs,
     read_snapshot,
 )
+from auditor.adapters.databricks.history import read_history
 from auditor.adapters.databricks.lakehouse import SCHEMAS, VOLUME, Lakehouse, WrongDataset
 from auditor.adapters.databricks.metadata import DatabricksMetadata
 from auditor.adapters.databricks.profiler import DatabricksProfiler
@@ -21,6 +22,7 @@ from auditor.adapters.databricks.sink import (
     AuditLog,
     NoFinishedRun,
     ReviewQueue,
+    read_columns,
     read_latest_run,
 )
 from auditor.adapters.databricks.sql_runner import (
@@ -38,6 +40,15 @@ from auditor.config import CATALOG, ROOT, ConfigError, check_google_login, load_
 from auditor.core.comparison import NotComparable, latest_runs, render_comparison
 from auditor.core.contract import Contract, ContractError, load_contracts
 from auditor.core.evaluation import GROUND_TRUTH, load_ground_truth, render_report
+from auditor.core.history import (
+    Change,
+    Exposure,
+    QueueEntry,
+    compare,
+    exposure,
+    recorded_runs,
+    waiting_from_agent,
+)
 from auditor.core.models import (
     ColumnInfo,
     ColumnProtection,
@@ -47,7 +58,7 @@ from auditor.core.models import (
     UpsertResult,
 )
 from auditor.core.ports import LLMClient
-from auditor.core.rules import AUDITED_LAYERS, evaluate, load_articles
+from auditor.core.rules import AUDITED_LAYERS, evaluate, load_articles, undeclared_columns
 from auditor.datagen.generate import COLUMNS, file_name, generate, write_csv
 from auditor.ingest import upload
 
@@ -83,6 +94,16 @@ class AuditResult:
     saved: UpsertResult
 
 
+@dataclass(frozen=True)
+class Changes:
+    """What changed in the latest run, and the exposure in it and in the run before."""
+
+    findings: list[Change]
+    from_agent: list[QueueEntry]
+    now: Exposure
+    before: Exposure | None
+
+
 def main() -> None:
     """Read the command line and run one command."""
     parser = argparse.ArgumentParser(prog="auditor", description="LGPD Sensitive-Data Auditor")
@@ -98,6 +119,7 @@ def main() -> None:
     source.add_argument("--source", choices=["bucket", "local"], default="bucket")
     commands.add_parser("load", parents=[dataset, source], help="fill every layer")
     commands.add_parser("audit", help="measure Silver and Gold, and fill the review queue")
+    commands.add_parser("changes", help="show what changed since the runs before")
     commands.add_parser("evaluate", help="score the latest audit and write the report")
     commands.add_parser(
         "day1", parents=[dataset, source], help="generate, load, audit and evaluate"
@@ -122,6 +144,12 @@ def main() -> None:
                 print(f"{table}: {rows} rows")
         if args.command in ("audit", "day1"):
             print_audit(audit())
+        if args.command == "changes":
+            settings = load_settings(google=False)
+            # REVIEW: this only reads the audit tables, so the restricted identity is enough.
+            print_changes(
+                read_changes(SqlRunner(restricted_client(settings), settings.warehouse_id))
+            )
         if args.command in ("evaluate", "day1"):
             write_report()
         if args.command == "explain":
@@ -196,6 +224,7 @@ def audit() -> AuditResult:
         findings += evaluate(
             contract, found.columns, found.protections, found.profiles, articles, run_id
         )
+    log.save_findings(findings)
     # REVIEW: the evidence is saved first and the queue last, in one step. If the run stops
     # before this line, the queue is unchanged and the run stays marked as `running`.
     saved = ReviewQueue(runner).upsert(findings, run_id)
@@ -210,6 +239,53 @@ def print_audit(result: AuditResult) -> None:
     for finding in result.findings:
         print(f"{finding.finding_type}: {finding.table.full_name}.{finding.column}")
     print(f"Review queue: {result.saved.inserted} new, {result.saved.updated} seen before")
+
+
+def read_changes(runner: SqlRunner) -> Changes:
+    """Compare the latest run with all the ones before it."""
+    runs, queue = read_history(runner)
+    findings = compare(runs, queue)
+    contracts = load_contracts(CONTRACTS)
+
+    def measured(position: int) -> Exposure:
+        run = finished[position]
+        columns = read_columns(runner, run.run_id)
+        # Both runs are held against today's contract, or a new declaration would look like a fix.
+        undeclared = sum(len(undeclared_columns(c, columns, [])) for c in contracts.values())
+        return exposure(run, undeclared, recorded=run in recorded)
+
+    finished = [run for run in runs if run.finished]
+    recorded = recorded_runs(runs, queue)
+    return Changes(
+        findings=findings,
+        from_agent=waiting_from_agent(queue),
+        now=measured(-1),
+        before=measured(-2) if len(finished) > 1 else None,
+    )
+
+
+def print_changes(changes: Changes) -> None:
+    """Show the state of each finding next to the decision, then the exposure."""
+    for change in changes.findings:
+        place = f"{change.key.table.full_name}.{change.key.column}"
+        mark = ", CHANGED SINCE THE DECISION" if change.changed else ""
+        print(
+            f"{change.state}: {change.key.finding_type} {place} "
+            f"({change.age_days} days, {change.status}{mark})"
+        )
+    for entry in changes.from_agent:
+        print(f"from the agent, not decided: {entry.key.table.full_name}.{entry.key.column}")
+    for label, run in (("This run", changes.now), ("The run before", changes.before)):
+        if run is None:
+            continue
+        found = "findings not recorded"
+        if run.findings is not None:
+            each = ", ".join(f"{count} {kind}" for kind, count in sorted(run.findings.items()))
+            found = f"{sum(run.findings.values())} findings ({each or 'none'})"
+        print(
+            f"{label}: {found}, {run.undeclared_columns} undeclared columns, "
+            f"{run.tables_checked} of {run.tables_total} tables checked"
+        )
 
 
 def write_report() -> None:

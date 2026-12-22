@@ -138,6 +138,7 @@ Isso gera os dados, monta todas as camadas, faz a auditoria e escreve o relatór
 |---|---|
 | `uv run auditor load --source local` | Monta todas as camadas a partir dos arquivos gerados |
 | `uv run auditor audit` | Mede a Silver e a Gold e preenche a fila de revisão |
+| `uv run auditor changes` | Mostra o que é novo, continua aberto, foi resolvido ou voltou desde as auditorias anteriores |
 | `uv run auditor evaluate` | Avalia a última auditoria e escreve `eval/reports/day1.md` |
 | `uv run auditor explain --runs 3` | O agente de IA explica a última auditoria, três vezes. Precisa do Google Cloud |
 | `uv run auditor compare` | Avalia as regras e as três execuções do agente e escreve `eval/reports/day2.md` |

@@ -34,6 +34,7 @@ CONTRACT = load_contract(ROOT / "contracts" / "cadunico.yaml")
 PESSOAS = TableRef(schema_name=f"{CATALOG}.silver", table="pessoas")
 SAVED = [
     "audit.runs",
+    "audit.run_findings",
     "audit.column_inventory",
     "audit.profiles",
     "audit.table_coverage",
@@ -62,7 +63,7 @@ class Audit:
 
 
 @pytest.fixture(scope="module")
-def audit(owner: SqlRunner) -> Iterator[Audit]:
+def audit(owner: SqlRunner, restored: None) -> Iterator[Audit]:
     try:
         for name, query in VIEWS.items():
             owner.run(
@@ -87,10 +88,6 @@ def audit(owner: SqlRunner) -> Iterator[Audit]:
     finally:
         for name in VIEWS:
             owner.run(f"DROP VIEW IF EXISTS {name}", f"drop {name}")
-        # The findings about the test views are the only ones removed.
-        owner.run(
-            "DELETE FROM gold.review_queue WHERE contains(table_name, '.teste_')", "clean the queue"
-        )
 
 
 def saved_profile(owner: SqlRunner, audit: Audit, table: str, column: str) -> ColumnProfile:

@@ -157,6 +157,7 @@ def test_undeclared_inside_a_declared_column() -> None:
     [finding] = world.evaluate()
     assert kinds([finding]) == [("obs", FindingType.UNDECLARED)]
     assert "cpf: 31 of 100; phone: 29 of 100" in finding.summary
+    assert finding.kinds == ["cpf", "phone"]
 
 
 def test_undeclared_in_a_table_the_contract_does_not_have() -> None:
@@ -186,6 +187,7 @@ def test_unprotected_without_the_right_tag_and_mask(protection: ColumnProtection
     [finding] = world.evaluate()  # one finding, even if both are missing
     assert kinds([finding]) == [("obs", FindingType.UNPROTECTED)]
     assert finding.article_id == "LGPD-art46"
+    assert finding.kinds == []
 
 
 def test_unprotected_when_the_hash_has_no_key() -> None:
@@ -196,6 +198,7 @@ def test_unprotected_when_the_hash_has_no_key() -> None:
     [finding] = world.evaluate()
     assert kinds([finding]) == [("token", FindingType.UNPROTECTED)]
     assert finding.article_id == "LGPD-art46+LGPD-art13-par4"
+    assert finding.kinds == ["cpf_hash"]
 
 
 def test_wrong_layer_wins_over_unprotected_and_undeclared() -> None:

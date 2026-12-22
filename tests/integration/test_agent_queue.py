@@ -72,9 +72,8 @@ def rows(owner: SqlRunner, where: str = "true") -> int:
 
 
 @pytest.fixture(scope="module")
-def agent(owner: SqlRunner, restricted: SqlRunner) -> Iterator[AgentRuns]:
+def agent(owner: SqlRunner, restricted: SqlRunner, restored: None) -> Iterator[AgentRuns]:
     audit()
-    version = owner.run("DESCRIBE HISTORY gold.review_queue LIMIT 1", "find the version")[0][0]
     try:
         owner.run("DELETE FROM gold.review_queue WHERE source = 'agent'", "start without any")
         owner.run(
@@ -114,7 +113,6 @@ def agent(owner: SqlRunner, restricted: SqlRunner) -> Iterator[AgentRuns]:
             rows_after=rows(owner),
         )
     finally:
-        owner.run(f"RESTORE TABLE gold.review_queue TO VERSION AS OF {int(version)}", "put it back")
         fake_runs = f"(SELECT agent_run_id FROM audit.agent_runs WHERE model = '{FAKE}')"
         owner.run(
             f"DELETE FROM audit.agent_suggestions WHERE agent_run_id IN {fake_runs}",

@@ -37,6 +37,19 @@ WHEN NOT MATCHED THEN INSERT
     :run_id, :run_id, 'pending', 'rules')
 """
 
+# The queue is only read here, for the status that a person may have set.
+SEEN = [*KEY, "article_id", "kinds"]
+SAVE_FINDINGS = f"""INSERT INTO audit.run_findings BY NAME
+SELECT :run_id AS run_id, found.*, coalesce(queue.status, 'pending') AS status_seen
+FROM (
+  SELECT row.* FROM (SELECT explode(from_json(
+    :rows, 'ARRAY<STRUCT<{", ".join(f"{name} STRING" for name in SEEN)}>>'
+  )) AS row)
+) AS found
+LEFT JOIN gold.review_queue AS queue
+ON {" AND ".join(f"queue.{name} = found.{name}" for name in KEY)}
+"""
+
 
 class NoFinishedRun(Exception):
     """There is no complete run to evaluate."""
@@ -105,6 +118,26 @@ class AuditLog:
             "table_coverage", "table_name STRING, checked BOOLEAN, error_class STRING", rows
         )
 
+    def save_findings(self, findings: list[Finding]) -> None:
+        """Record what this run found, next to the decision that each finding has right now."""
+        rows = [
+            {
+                "contract_id": finding.contract_id,
+                "table_name": finding.table.full_name,
+                "column_name": finding.column,
+                "finding_type": finding.finding_type,
+                "article_id": finding.article_id,
+                "kinds": "+".join(finding.kinds),
+            }
+            for finding in findings
+        ]
+        self._runner.run(
+            SAVE_FINDINGS,
+            "save audit.run_findings",
+            run_id=self._run_id,
+            rows=json.dumps(rows, ensure_ascii=False),
+        )
+
     def finish(self, status: str) -> None:
         """Record how the run ended."""
         self._runner.run(
@@ -169,12 +202,6 @@ def read_latest_run(runner: SqlRunner) -> RunRecord:
         "read the findings",
         run_id=run_id,
     )
-    columns = runner.run(
-        "SELECT table_name, column_name, data_type FROM audit.column_inventory "
-        "WHERE run_id = :run_id ORDER BY table_name, column_name",
-        "read the inventory",
-        run_id=run_id,
-    )
     not_checked = runner.run(
         "SELECT table_name, error_class FROM audit.table_coverage "
         "WHERE run_id = :run_id AND NOT checked ORDER BY table_name",
@@ -187,12 +214,23 @@ def read_latest_run(runner: SqlRunner) -> RunRecord:
         git_sha=git_sha,
         started_at=f"{started_at} UTC",
         findings=[_finding(row) for row in findings],
-        columns=[
-            ColumnInfo(table=to_table_ref(table), name=name, data_type=data_type)
-            for table, name, data_type in columns
-        ],
+        columns=read_columns(runner, run_id),
         not_checked={table: error for table, error in not_checked},
     )
+
+
+def read_columns(runner: SqlRunner, run_id: str) -> list[ColumnInfo]:
+    """Read every column that existed in one run."""
+    rows = runner.run(
+        "SELECT table_name, column_name, data_type FROM audit.column_inventory "
+        "WHERE run_id = :run_id ORDER BY table_name, column_name",
+        "read the inventory",
+        run_id=run_id,
+    )
+    return [
+        ColumnInfo(table=to_table_ref(table), name=name, data_type=data_type)
+        for table, name, data_type in rows
+    ]
 
 
 def _finding(row: list[str]) -> Finding:

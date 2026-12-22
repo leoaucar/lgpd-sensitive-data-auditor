@@ -14,7 +14,7 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - [x] With a throwaway wheel, answer the four questions in `plan.md` about the Databricks job. Record each answer.
 - [x] Test the Google login from GitHub, from a throwaway branch. The owner approved this instead of a pull request to `main`.
 - [x] Remove the throwaway job, login rule and branches.
-- [ ] Stop: the owner sees the answers. If one is no, change the spec and plan first.
+- [x] Stop: the owner sees the answers. If one is no, change the spec and plan first.
 
 **Done when:** every open question in `plan.md` has a recorded answer.
 
@@ -26,11 +26,11 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R1, R2, R3, R3b, R4, R5, R14
 
-- [ ] Write the tests for the states first, including a week that wasn't checked, then `core/history.py`.
-- [ ] Add `audit.run_findings` and save it in each audit, before the queue.
-- [ ] Mark findings that changed since the decision.
-- [ ] Add `auditor changes`, which prints the comparison of the latest run.
-- [ ] On Databricks: fix one problem and plant another between two runs, undo the fix, and restore the demo.
+- [x] Write the tests for the states first, including a week that wasn't checked, then `core/history.py`.
+- [x] Add `audit.run_findings` and save it in each audit, before the queue.
+- [x] Mark findings that changed since the decision.
+- [x] Add `auditor changes`, which prints the comparison of the latest run.
+- [x] On Databricks: fix one problem and plant another between two runs, undo the fix, and restore the demo.
 
 **Done when:** the first four acceptance points of the spec pass.
 

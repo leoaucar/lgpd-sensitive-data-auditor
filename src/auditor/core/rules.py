@@ -4,7 +4,7 @@ Nothing here reads the ground truth. If the rules could see the answers, the sco
 nothing.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,7 +71,13 @@ class _Place:
     run_id: str
     profile_id: str | None
 
-    def finding(self, kind: FindingType, citation: Citation, summary: str) -> Finding:
+    def finding(
+        self,
+        kind: FindingType,
+        citation: Citation,
+        summary: str,
+        kinds: Iterable[Identifier] = (),
+    ) -> Finding:
         """Build a finding here. Without a measurement, the evidence is the column inventory."""
         return Finding(
             contract_id=self.contract.contract_id,
@@ -81,6 +87,7 @@ class _Place:
             contract_ref=self.contract_ref,
             article_id=citation.article_id,
             summary=summary,
+            kinds=sorted(kinds),
             profile_id=self.profile_id,
             inventory_run_id=self.run_id if self.profile_id is None else None,
         )
@@ -218,7 +225,8 @@ def _unprotected(
     if problems:
         citation = articles.unprotected_plain_hash if plain_hash else articles.unprotected
         summary = f"Required in {place.layer}, but {'; '.join(problems)}."
-        yield place.finding(FindingType.UNPROTECTED, citation, summary)
+        kinds: list[Identifier] = ["cpf_hash"] if plain_hash else []
+        yield place.finding(FindingType.UNPROTECTED, citation, summary, kinds)
 
 
 def _undeclared(
@@ -234,7 +242,7 @@ def _undeclared(
         counts = "; ".join(f"{name}: {_share(measured, name)}" for name in extra)
         where = "The contract doesn't expect it here" if rule else "The column isn't declared"
         yield place.finding(
-            FindingType.UNDECLARED, articles.undeclared, f"Found {counts}. {where}."
+            FindingType.UNDECLARED, articles.undeclared, f"Found {counts}. {where}.", extra
         )
 
 

@@ -27,12 +27,13 @@ One workflow with four steps: start the job and wait, explain, compare, tell peo
 | `databricks.yml` | new | The job, as an Asset Bundle |
 | `.github/workflows/inspection.yml` | new | The weekly run |
 | `cli.py` | changed | `inspect`, `changes`, and `explain --missing` |
+| `core/models.py`, `core/rules.py` | changed | A finding carries the `kinds` that the detectors found |
 
 ## Which findings each run had
 
 The queue keeps only the first and last run of a finding, which can't tell "open" from "reopened". So each audit also adds one row per finding to a new table.
 
-`audit.run_findings`: `run_id`, the four key columns, `article_id`, `kinds`.
+`audit.run_findings`: `run_id`, the four key columns, `article_id`, `kinds`, `status_seen`.
 
 - `kinds` lists what the detectors found, such as `cpf+phone`, or is empty when the finding isn't about detected data. It never holds a value.
 - It is written before the queue's `MERGE`, so a run that stops halfway stays `running` and is ignored.

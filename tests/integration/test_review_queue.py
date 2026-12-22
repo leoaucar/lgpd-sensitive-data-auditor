@@ -41,7 +41,7 @@ class TwoAudits:
 
 
 @pytest.fixture(scope="module")
-def audits(owner: SqlRunner) -> Iterator[TwoAudits]:
+def audits(owner: SqlRunner, restored: None) -> Iterator[TwoAudits]:
     count = "SELECT count(*) FROM gold.review_queue"
     audit()
     first = read_latest_run(owner)
