@@ -21,9 +21,9 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R1, R2. Added by the owner on 2026-12-22.
 
-- [ ] Add three questions, and commit them first.
-- [ ] Add LGPD arts. 48 and 49, and the ANPD excerpts, with their kind, link and date.
-- [ ] Owner checks the excerpts.
+- [x] Add three questions, and commit them first.
+- [x] Add LGPD arts. 48 and 49, and the ANPD excerpts, with their kind, link and date.
+- [x] Owner checks the excerpts.
 
 **Done when:** all thirteen questions return the expected provision in the top 3, with no change to the search.
 

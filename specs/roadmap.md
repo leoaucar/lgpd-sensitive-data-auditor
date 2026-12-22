@@ -1,6 +1,6 @@
 # Roadmap
 
-The four specs of the MVP, in order. Each `spec.md` holds the real requirements and wins over this page. The requirements of a spec that isn't approved yet are drafts.
+The four specs of the MVP, in order, and what comes after them. Each `spec.md` holds the real requirements and wins over this page. The requirements of a spec that isn't approved yet are drafts.
 
 | # | Spec | Tasks | Status |
 |---|---|---|---|
@@ -52,6 +52,19 @@ A weekly run that shows what changed. It is written after spec 3 is validated, b
 **Main risk:** `auditor audit` signs in through a browser and runs on the owner's computer. The first task tests whether it can run as a Databricks job.
 
 **If time runs short, cut in this order:** exposure counts, reopened findings, the Portuguese README. Never cut the permission tests or the citation checks.
+
+## After spec 4
+
+### 5. Review and enrichment of the ANPD guidelines
+Spec 3 adds only a few ANPD excerpts. This spec reviews them and adds what is missing. It is written after spec 4.
+
+**Starting points**
+- Check that each excerpt still matches ANPD's current version, and use ANPD's own copy of the public-sector guide.
+- Read Resolution 15/2024 (incident reports), which couldn't be downloaded automatically, and decide what to include.
+- Read more sanction cases about public bodies, and the outcome of the appeal in the Pernambuco case.
+- Follow ANPD's work on anonymization and on minimum security standards. Both were still in progress on 2026-12-21.
+- Decide how often the texts are checked again, and by whom.
+- Add new search questions before each new text.
 
 ## Later (Phase 2)
 

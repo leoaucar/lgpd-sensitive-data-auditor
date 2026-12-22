@@ -1,17 +1,19 @@
 """The policy the agent can cite, and a keyword search over it."""
 
+import datetime
 import math
 import re
 import unicodedata
 from collections import Counter
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import Field
 
 from auditor.core.models import Model
 
-FILES = ["lgpd.yaml", "internal_policy.yaml"]
+FILES = ["lgpd.yaml", "anpd_guide.yaml", "anpd_decisions.yaml", "internal_policy.yaml"]
 RESULTS = 3
 
 # The usual BM25 settings. K1 limits how much repeating a word helps, and B how much a long
@@ -29,8 +31,14 @@ COMMON = frozenset(
 class Provision(Model):
     """One article, item or paragraph that can be cited by its ID."""
 
-    id: str = Field(pattern=r"^(LGPD-art\d+(-[IVX]+(-[a-z])?|-par\d+)?|INT-\d{2})$")
+    id: str = Field(
+        pattern=r"^(LGPD-art\d+(-[IVX]+(-[a-z])?|-par\d+)?|(INT|ANPD-(guia|caso))-\d{2})$"
+    )
     source: str = Field(min_length=1)
+    # REVIEW: only a law binds everyone. Guidance explains it, and a decision is about one case.
+    kind: Literal["law", "guidance", "decision", "internal"]
+    link: str | None = None
+    checked: datetime.date | None = None
     text: str = Field(min_length=1)
     context: str = ""
 
@@ -40,10 +48,9 @@ def load_policy(folder: Path) -> list[Provision]:
     provisions = []
     for name in FILES:
         content = yaml.safe_load((folder / name).read_text(encoding="utf-8"))
-        provisions += [
-            Provision.model_validate({"source": content["source"], **item})
-            for item in content["provisions"]
-        ]
+        items = content.pop("provisions")
+        # What is left describes the whole file: source, kind, link and date.
+        provisions += [Provision.model_validate({**content, **item}) for item in items]
     repeated = [name for name, times in Counter(p.id for p in provisions).items() if times > 1]
     if repeated:
         raise ValueError(f"policy IDs used twice: {', '.join(repeated)}")

@@ -6,7 +6,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from auditor.agent.policy import PolicySearch, load_policy, words
+from auditor.agent.policy import FILES, PolicySearch, load_policy, words
 from auditor.core.contract import NO_LEGAL_BASIS, load_contracts
 from auditor.core.rules import load_articles
 
@@ -20,12 +20,10 @@ QUESTIONS = yaml.safe_load((ROOT / "eval/policy_questions.yaml").read_text(encod
 
 def write_policy(folder: Path, ids: list[str]) -> None:
     provisions = [{"id": name, "text": "um texto"} for name in ids]
-    content = yaml.safe_dump({"source": "teste", "provisions": provisions})
-    (folder / "lgpd.yaml").write_text(content, encoding="utf-8")
-    (folder / "internal_policy.yaml").write_text(
-        yaml.safe_dump({"source": "outra", "provisions": [{"id": "INT-01", "text": "texto"}]}),
-        encoding="utf-8",
-    )
+    for name in FILES:
+        content = {"source": "teste", "kind": "law", "provisions": provisions}
+        (folder / name).write_text(yaml.safe_dump(content), encoding="utf-8")
+        provisions = []
 
 
 def test_every_cited_article_is_in_the_policy() -> None:
@@ -40,7 +38,7 @@ def test_every_cited_article_is_in_the_policy() -> None:
     assert cited - {provision.id for provision in PROVISIONS} == set()
 
 
-@pytest.mark.parametrize("article", [5, 6, 7, 11, 12, 13, 23, 37, 46])
+@pytest.mark.parametrize("article", [5, 6, 7, 11, 12, 13, 23, 37, 46, 48, 49])
 def test_every_article_of_the_spec_is_covered(article: int) -> None:
     name = f"LGPD-art{article}"
     assert any(p.id == name or p.id.startswith(f"{name}-") for p in PROVISIONS)
@@ -51,6 +49,16 @@ def test_the_internal_policy_is_labelled_as_invented() -> None:
     internal = [p for p in PROVISIONS if p.id.startswith("INT-")]
     assert internal
     assert all("fictícia" in provision.source for provision in internal)
+
+
+def test_each_text_says_what_it_is_and_where_it_comes_from() -> None:
+    kinds = {"LGPD": "law", "ANPD-guia": "guidance", "ANPD-caso": "decision", "INT": "internal"}
+    for provision in PROVISIONS:
+        assert provision.kind == next(k for p, k in kinds.items() if provision.id.startswith(p))
+        if provision.kind != "internal":
+            assert provision.link and provision.link.startswith("https://")
+            assert provision.checked
+    assert {provision.kind for provision in PROVISIONS} == set(kinds.values())
 
 
 def test_an_id_used_twice_is_refused(tmp_path: Path) -> None:
@@ -65,8 +73,8 @@ def test_a_malformed_id_is_refused(tmp_path: Path) -> None:
         load_policy(tmp_path)
 
 
-def test_there_are_ten_questions() -> None:
-    assert len(QUESTIONS) == 10
+def test_no_question_was_dropped() -> None:
+    assert len(QUESTIONS) == 13
 
 
 @pytest.mark.parametrize("case", QUESTIONS, ids=[case["expected"] for case in QUESTIONS])

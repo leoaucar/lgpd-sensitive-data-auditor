@@ -184,8 +184,8 @@ Being built, in the spec `agent_enrichment`. No command uses it yet.
 
 | Name | What it does |
 |---|---|
-| `Provision` | One article, item or paragraph, with its ID, its source and the opening text it depends on |
-| `load_policy` | Reads both policy files, and refuses an ID used twice |
+| `Provision` | One article, item or paragraph, with its ID, its source, its kind (law, guidance, decision or internal) and the opening text it depends on |
+| `load_policy` | Reads the four policy files, and refuses an ID used twice |
 | `words` | Splits a text into plain words: no accents, capitals, plurals or common words |
 | `_singular` | Turns the usual Portuguese plurals into the singular |
 | `PolicySearch` | Counts the words of every provision once, then answers questions |
@@ -395,7 +395,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
 | `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
-| `unit/test_policy.py` | Every cited article has its text, and ten questions find the right provision |
+| `unit/test_policy.py` | Every cited article has its text, and thirteen questions find the right provision |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
@@ -410,8 +410,9 @@ A standalone script that tested each uncertain platform feature before anything 
 | `contracts/cadunico.yaml` | The demo's data contract. Illustrative, not legal advice |
 | `policy/rule_article_map.yaml` | Which LGPD article each kind of finding cites. Illustrative, not legal advice |
 | `policy/lgpd.yaml` | The LGPD provisions the agent can cite, copied from the official text |
+| `policy/anpd_guide.yaml`, `policy/anpd_decisions.yaml` | Excerpts from ANPD's guide for the public sector, and from one sanction case |
 | `policy/internal_policy.yaml` | An invented internal policy for the demo |
-| `eval/policy_questions.yaml` | Ten questions that test the policy search, written before it |
+| `eval/policy_questions.yaml` | Questions that test the policy search, written before the text or code they test |
 | `eval/ground_truth.yaml` | The right answers. Only the evaluation may read it |
 | `eval/reports/day1.md` | The latest score, written by `auditor evaluate` |
 | `docs/learning/` | What was learned each day, with interview questions |

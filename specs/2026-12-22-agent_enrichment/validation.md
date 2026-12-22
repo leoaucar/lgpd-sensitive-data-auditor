@@ -13,7 +13,7 @@ One or more checks per requirement. **Result** stays `not run` until the check h
 | V1 | R1 | Every article in the rules' map and in each contract has a policy entry. IDs are unique, and the internal policy is labelled as invented | Unit | pass, 2026-12-22 |
 | V2 | R1 | The owner has compared the LGPD entries with the official text | Manual | pass, 2026-12-22: accepted by the owner. A script also found all 75 provisions word for word in the source page |
 | V3 | R2 | Each of the ten questions returns the expected provision in the top 3. Git shows the questions were committed before the search | Unit | pass, 2026-12-22, after two changes to the search (see Deviations) |
-| V26 | R1, R2 | With the ANPD texts added, all thirteen questions still find their provision, every ANPD text has a kind, link and date, and the owner has checked the excerpts | Unit and manual | not run |
+| V26 | R1, R2 | With the ANPD texts added, all thirteen questions still find their provision, every ANPD text has a kind, link and date, and the owner has checked the excerpts | Unit and manual | pass, 2026-12-22, with no change to the search. The excerpts were accepted by the owner |
 | V4 | R3 | The agent is offered exactly three read tools and one submit tool, and no tool accepts SQL | Unit | not run |
 | V5 | R3 | Every generated CPF is searched for in the new queue columns, `audit.agent_*`, the text sent to the model and the logs. None is found | Integration | not run |
 | V6 | R4 | As the restricted identity, reading each Bronze, Silver and vault table and every Gold table except the queue is refused. So is changing the inventory, the measurements or the audit runs | Integration | not run |

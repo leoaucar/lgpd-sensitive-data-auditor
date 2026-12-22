@@ -5,6 +5,7 @@
 # planted problem, or the comparison between the rules and the agent would prove nothing.
 
 source: Política interna fictícia
+kind: internal
 provisions:
   - id: INT-01
     text: Toda coluna com dados pessoais deve estar declarada no contrato de dados, com classificação, finalidade, base legal e camadas permitidas.

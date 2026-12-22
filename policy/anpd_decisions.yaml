@@ -1,0 +1,13 @@
+# Excerpts from ANPD's sanction cases, copied word for word.
+#
+# REVIEW: this is the inspectors' report in one case, about a security incident. It proves nothing
+# about any finding here. The appeal was decided in 2025 (Circuito Deliberativo 21/2025), and its
+# outcome wasn't checked, so the agent must not say that the sanction was upheld.
+
+source: "ANPD, Relatório de Instrução nº 3/2024 (Secretaria de Assistência Social de Pernambuco)"
+kind: decision
+link: https://www.gov.br/anpd/pt-br/centrais-de-conteudo/ri-pas-pe-versao-publica.pdf/@@display-file/file
+checked: 2026-12-22
+provisions:
+  - id: ANPD-caso-01
+    text: 'Verifica-se, portanto, a violação ao art. 49 da LGPD, uma vez que não foram adotadas medidas suficientes para garantir a adequada estrutura dos sistemas utilizados no tratamento dos dados pessoais dos titulares.'

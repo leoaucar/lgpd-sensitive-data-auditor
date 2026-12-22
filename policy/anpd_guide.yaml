@@ -1,0 +1,20 @@
+# Excerpts from ANPD's guide for the public sector, copied word for word. Words that the PDF splits
+# at the end of a line are joined again, and `lgpd` is written LGPD.
+#
+# REVIEW: this is guidance. It explains how ANPD reads the law, but it is not binding by itself.
+
+source: "ANPD, Guia Orientativo: Tratamento de Dados Pessoais pelo Poder Público, versão 2.0, junho de 2023"
+kind: guidance
+link: https://privacidade.unicamp.br/arquivo/uploads/guia-poder-publico-anpd-versao-final/
+checked: 2026-12-22
+provisions:
+  - id: ANPD-guia-01
+    text: 'Portanto, o tratamento de dados pessoais pelo Poder Público deve estar sempre associado a uma finalidade pública, que seja: (i) legítima, isto é, lícita e compatível com o ordenamento jurídico, além de amparada em uma base legal, que autorize o tratamento; (ii) específica, de maneira que a partir da finalidade seja possível delimitar o escopo do tratamento e estabelecer as garantias necessárias para a proteção dos dados pessoais; (iii) explícita, isto é, expressa de uma maneira clara e precisa; e (iv) informada, isto é, disponibilizada em linguagem simples e de fácil compreensão e acesso ao titular dos dados.'
+  - id: ANPD-guia-02
+    text: 'O princípio da necessidade impõe, portanto, que a coleta se atenha à menor quantidade possível de dados para o alcance da finalidade proposta. Da mesma forma, esse princípio desaconselha o próprio tratamento de dados pessoais quando a finalidade que se almeja pode ser atingida por outros meios menos gravosos ao titular de dados.'
+  - id: ANPD-guia-03
+    text: 'No que tange a esse princípio, entidades e órgãos públicos devem verificar se as informações usualmente coletadas de cidadãos – a exemplo de cópias de documentos de identidade ou de dados solicitados em formulários-padrão – são, efetivamente, necessárias para as finalidades para as quais serão utilizadas, não se admitindo a prática de coleta indistinta de dados pessoais, em particular de dados para os quais não se tenha identificado uma finalidade específica e legítima para o tratamento.'
+  - id: ANPD-guia-04
+    text: 'Assim, eventual uso secundário dos dados pessoais somente pode ser realizado para uma finalidade que seja compatível com a finalidade original do tratamento dos dados pessoais.'
+  - id: ANPD-guia-05
+    text: 'Daí que, em razão da gravidade dos riscos envolvidos em um tratamento e a fim de evitar a ocorrência de incidentes de segurança, pode ser necessária a adoção de mecanismos adicionais de proteção.'
