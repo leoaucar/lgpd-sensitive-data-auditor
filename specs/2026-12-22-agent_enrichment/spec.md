@@ -31,8 +31,8 @@ An AI agent adds a cited explanation and a proposed fix to each finding, and may
 ## Requirements
 
 ### Policy
-- **R1. Citable policy.** The policy text covers LGPD arts. 5, 6, 7, 11, 12, 13 §4, 23, 37 and 46, plus one invented internal policy, labelled as invented. Each provision has a stable ID. Every article cited by the rules or by a contract is included.
-- **R2. Useful search.** Ten test questions, written before the search exists, each return the right provision in the top 3.
+- **R1. Citable policy.** The policy text covers LGPD arts. 5, 6, 7, 11, 12, 13 §4, 23, 37, 46, 48 and 49, a few excerpts from ANPD, and one invented internal policy, labelled as invented. Each provision has a stable ID and says what it is: law, guidance, a decision in one case, or internal. ANPD texts also carry a link and the date they were checked. Every article cited by the rules or by a contract is included.
+- **R2. Useful search.** Ten test questions, written before the search exists, and three more, written before the ANPD excerpts are added, each return the right provision in the top 3.
 
 ### What the agent can do
 - **R3. Three ways to read.** It can list columns, get the measurements of a column, and search the policy. It also receives the findings of the run. It can't write its own queries, and nothing it receives holds a raw value.
@@ -43,7 +43,7 @@ An AI agent adds a cited explanation and a proposed fix to each finding, and may
 ### What the agent writes
 - **R7. Explanation and fix.** Each rule finding gets a cited explanation and a proposed fix, marked as written by AI. If the agent fails on a finding, the finding stays as the rules left it.
 - **R8. It can add, not remove.** The agent can add a finding, marked as its own and `pending`. It can't close, change or hide what the rules found.
-- **R9. Checked before saving.** A suggestion is rejected if it cites a provision that wasn't retrieved in this run, uses measurements from another run, or names an unknown table or column. Rejections are counted.
+- **R9. Checked before saving.** A suggestion is rejected if it cites no LGPD article, cites a provision that wasn't retrieved in this run, uses measurements from another run, or names an unknown table or column. Rejections are counted.
 - **R10. Safe reruns.** Running the agent again creates no duplicates.
 
 ### Limits
@@ -71,6 +71,7 @@ An AI agent adds a cited explanation and a proposed fix to each finding, and may
 ## Risks
 
 - **The agent could change human decisions if our code has a bug,** because Databricks grants write access to a whole table and not to some columns. Its password would allow the same. R5 tests our code, not a stolen password.
+- **ANPD's guidance and decisions can change.** Each excerpt has a date, and a sanction in another case proves nothing about a finding here.
 - **A valid citation can still be irrelevant.** R9 can't catch that, so R14 measures it.
 - **Google's budget only sends alerts.** R11 is the only thing that stops spending in this spec.
 - **Eight planted problems are few.** One case moves recall by 12.5 points, so the comparison shows how the agent behaves, not how accurate it is.
@@ -83,3 +84,4 @@ An AI agent adds a cited explanation and a proposed fix to each finding, and may
 3. **It sees only** the measurements, the column inventory, the review queue and the policy text.
 4. **Comparing runs over time** belongs to `routine_inspections`.
 5. **The Google Cloud spend cap** is retried before `routine_inspections` starts.
+6. **ANPD texts are included,** added after T7. They support an explanation but never replace the law. Court decisions are left out.

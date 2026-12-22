@@ -25,7 +25,7 @@ src/auditor/
   core/       comparison.py   (models.py, ports.py and rules.py change)
   adapters/vertex/      llm.py
   adapters/databricks/  agent_store.py   (sink.py and lakehouse.py change)
-policy/       lgpd.yaml  internal_policy.yaml
+policy/       lgpd.yaml  anpd_guide.yaml  anpd_decisions.yaml  internal_policy.yaml
 eval/         policy_questions.yaml  reports/day2.md
 sql/audit/    agent.sql
 ```
@@ -66,10 +66,12 @@ sql/audit/    agent.sql
 
 ## Policy and search (R1, R2)
 
-- One YAML entry per provision: `id`, `source`, `text`. IDs follow the ones already in use, such as `LGPD-art11-II-b` and `LGPD-art13-par4`. Internal ones look like `INT-03`.
+- One YAML entry per provision: `id`, `text`, and `context` when it depends on an opening text. Each file has a `source`, a `kind` (`law`, `guidance`, `decision` or `internal`), and for public texts a `link` and the date `checked`. IDs follow the ones already in use, such as `LGPD-art11-II-b` and `LGPD-art13-par4`. ANPD ones look like `ANPD-guia-01` and `ANPD-caso-01`, and internal ones like `INT-03`.
+- **ANPD:** a few hand-picked, word-for-word excerpts. Importing everything it publishes would fill the search with irrelevant text. Resolution 15/2024 (incident reports) is left out, because the official gazette refuses automated downloads, and art. 48 states the duty.
+- The agent sees the `kind` of each result, and is told not to present another case's sanction as proof.
 - The LGPD text is copied from the official site, in Portuguese, and the owner checks it. A unit test proves that every article cited by the rules and contracts has an entry.
 - **Search:** BM25, written by us in about 40 lines. Text is lowercased, accents are removed and common words are dropped. It needs no package and always gives the same answer.
-- The ten questions in `eval/policy_questions.yaml` are committed before the search code.
+- The questions in `eval/policy_questions.yaml` are committed before the text or code they test.
 
 ## Checks before saving (R9)
 
@@ -78,6 +80,7 @@ sql/audit/    agent.sql
 | Reason | Rejected when |
 |---|---|
 | `citation_not_retrieved` | It cites an ID that `search_policy` didn't return in this conversation |
+| `no_law_cited` | It cites no `LGPD-` provision |
 | `wrong_evidence` | Its `profile_id` isn't the one from this audit for this column |
 | `unknown_name` | The table or column isn't in this audit's inventory |
 | `wrong_item` | It is about something other than the item it was given |

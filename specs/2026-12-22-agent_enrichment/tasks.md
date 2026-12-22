@@ -17,6 +17,19 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - The policy text and its IDs.
 - How BM25 scores a text, and what it can't find.
 
+## T7b. ANPD texts
+
+**Covers:** R1, R2. Added by the owner on 2026-12-22.
+
+- [ ] Add three questions, and commit them first.
+- [ ] Add LGPD arts. 48 and 49, and the ANPD excerpts, with their kind, link and date.
+- [ ] Owner checks the excerpts.
+
+**Done when:** all thirteen questions return the expected provision in the top 3, with no change to the search.
+
+**REVIEW:**
+- Which excerpts were chosen, and how much weight each kind carries.
+
 ## T8. Tools, checks and limits
 
 **Covers:** R3, R6, R9, R11. No call uses the demo's findings yet.

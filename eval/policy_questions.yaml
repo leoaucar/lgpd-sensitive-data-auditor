@@ -1,6 +1,7 @@
-# Ten questions for the policy search, each with the provision it must return in the top 3.
+# Questions for the policy search, each with the provision it must return in the top 3.
 #
-# Written and committed before the search existed. If one fails, the search is improved, never the
+# The first ten were committed before the search existed, and the last three before the ANPD
+# texts were added. If one fails, the search is improved, never the
 # question. They are in Portuguese, like the policy.
 
 questions:
@@ -24,3 +25,9 @@ questions:
     expected: LGPD-art46
   - question: Qual é o tamanho mínimo de um grupo em tabelas agregadas?
     expected: INT-06
+  - question: Órgãos públicos podem coletar dados sem uma finalidade específica?
+    expected: ANPD-guia-03
+  - question: Quando é preciso comunicar um incidente de segurança ao titular?
+    expected: LGPD-art48
+  - question: Os sistemas devem atender a requisitos de segurança e governança
+    expected: LGPD-art49
