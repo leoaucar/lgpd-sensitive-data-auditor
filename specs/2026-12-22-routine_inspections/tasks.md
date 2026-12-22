@@ -1,0 +1,61 @@
+# Tasks: Routine inspections
+
+Do them in order, one at a time. Each ends with its checks from `validation.md` and a list of its `REVIEW:` points.
+
+## Before T10 (owner)
+
+- [ ] Merge the pull request of spec 3.
+- [ ] Create the spend cap for Vertex AI in Google Cloud.
+
+## T10. Can it run without a browser?
+
+**Covers:** R7, R8
+
+- [ ] With a throwaway wheel, answer the four questions in `plan.md` about the Databricks job. Record each answer.
+- [ ] Test the Google login from GitHub. It needs a workflow on `main`, so it uses one small pull request that the owner merges.
+- [ ] Remove the throwaway job and workflow.
+- [ ] Stop: the owner sees the answers. If one is no, change the spec and plan first.
+
+**Done when:** every "to test" in `plan.md` has a recorded answer.
+
+**REVIEW:**
+- Who the job runs as, and why GitHub never gets the owner's login.
+- What a pull request from a stranger could and couldn't reach.
+
+## T11. What changed
+
+**Covers:** R1, R2, R3, R3b, R4, R5, R14
+
+- [ ] Write the tests for the states first, including a week that wasn't checked, then `core/history.py`.
+- [ ] Add `audit.run_findings` and save it in each audit, before the queue.
+- [ ] Mark findings that changed since the decision.
+- [ ] Add `auditor changes`, which prints the comparison of the latest run.
+- [ ] On Databricks: fix one problem and plant another between two runs, undo the fix, and restore the demo.
+
+**Done when:** the first four acceptance points of the spec pass.
+
+**REVIEW:**
+- Why "not checked" is never "resolved".
+- How the auditor knows what a person saw without writing to their columns.
+
+## T12. The weekly run
+
+**Covers:** R6, R9, R10, R11, R12, R13, R15
+
+- [ ] Add `explain --missing`.
+- [ ] Write the issue's text in `core/notice.py`, with tests for hostile names, then the GitHub adapter.
+- [ ] Write the job, `auditor inspect` and the workflow, without a schedule.
+- [ ] Stop: the owner approves the pull request that puts the workflow on `main`.
+- [ ] Start one run by hand, repeat it, and run it once with a broken Google login.
+- [ ] Switch on the schedule, once the owner confirms the spend cap.
+- [ ] Update both READMEs, the architecture, the code guide and `tech-stack.md`. Write `docs/learning/day2.md`.
+
+**Done when:** every check in `validation.md` has been run and recorded.
+
+**REVIEW:**
+- What a stolen restricted secret could do.
+- How a failed run becomes visible.
+
+## If the day runs long
+
+Cut in this order: the exposure counts (R5), then reopened as its own state. Never cut the permission tests, "not checked", or the check for duplicate issues.

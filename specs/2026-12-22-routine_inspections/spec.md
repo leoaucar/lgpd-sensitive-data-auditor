@@ -1,6 +1,6 @@
 # Spec: Routine inspections
 
-- **Status:** approved
+- **Status:** implementing
 - **Created:** 2026-12-22
 - **Day:** 2, tasks T10–T12
 - **Depends on:** `2026-12-22-agent_enrichment`
@@ -33,6 +33,7 @@ Every week, the lakehouse is inspected without anyone starting it. People are to
 - **R1. Four states.** After each run, every rule finding is **new** (never seen before), **open** (seen last time too, with its age in days), **resolved** (gone) or **reopened** (it was resolved and came back).
 - **R2. "Not checked" is never "resolved".** A finding is resolved only if its table was checked in this run, or if the table no longer exists. Otherwise it is shown as **not checked**. A run that stopped halfway is never compared.
 - **R3. Human decisions survive.** No change of state touches a status, a name or a note set by a person. The state is shown next to the decision and never replaces it.
+- **R3b. A decision covers only what the person saw.** If a different kind of data appears in a finding after a person decided, the decision stays, but the finding is marked **changed since the decision** until a person decides again. For example, a finding rejected because it held only phones now holds CPFs. A different count of the same kind is not a change.
 - **R4. Agent findings stay apart.** The rules can't confirm them, so they are listed separately until a person decides. They are never called resolved because the rules didn't see them.
 - **R5. Exposure before and after.** Each run shows, next to the run before it: findings by type, undeclared columns, and tables checked out of the total.
 
@@ -44,7 +45,7 @@ Every week, the lakehouse is inspected without anyone starting it. People are to
 - **R10. Limited spending.** The limits of `agent_enrichment` apply to every weekly run. With nothing to explain, no model is called.
 
 ### Telling people
-- **R11. One issue when needed.** A run with new or reopened findings, or with a failure, opens one GitHub Issue. A run with neither opens none. Repeating a run never opens a second issue for it.
+- **R11. One issue when needed.** A run with new or reopened findings, with a finding that changed since its decision, or with a failure, opens one GitHub Issue. A run with neither opens none. Repeating a run never opens a second issue for it.
 - **R12. Safe to publish.** The issue is labelled as synthetic. It holds names, counts, states and article IDs, never a value, an error message or a text written by AI.
 - **R13. Visible failures.** A run that stops, doesn't start or has unchecked tables is reported as such, and its workflow doesn't look successful.
 
@@ -58,6 +59,7 @@ Every week, the lakehouse is inspected without anyone starting it. People are to
 
 - [ ] Between two runs, one problem is fixed by hand and one new one is planted. The second run shows one resolved, one new and the rest open.
 - [ ] Undoing the fix makes that finding reopened, with its human decision intact.
+- [ ] A rejected finding that gains another kind of data is marked as changed and opens an issue. One with only a different count doesn't.
 - [ ] A table that can't be measured leaves its findings as not checked.
 - [ ] One run started on GitHub finishes with no browser and opens one issue. Repeating it opens no second one.
 - [ ] The restricted identity can start the job and is refused when it tries to change it.
@@ -74,6 +76,7 @@ Every week, the lakehouse is inspected without anyone starting it. People are to
 ## Decisions (owner, 2026-12-22)
 
 1. **The agent's weekly role.** It only explains (R9). In three runs it reported P8 once, for the wrong reason, and raised one false alarm. The alternative is to let it look for problems every week, at the cost of false alarms in the queue.
-2. **Findings that a person rejected.** They stay in the comparison, marked as rejected, but never open an issue again. The alternative is to hide them, which could also hide a wrong rejection.
+2. **Findings that a person rejected.** They stay in the comparison, marked as rejected, but open an issue again only if they changed since the decision (R3b). The alternative is to hide them, which could also hide a wrong rejection.
 3. **When.** Mondays at about 07:00 in Brasília.
-4. **Where people are told.** Issues in this public repo, which is fine only because the data is synthetic. A real project would need a private repo.
+4. **A decision covers only what the person saw** (R3b), added on 2026-12-22.
+5. **Where people are told.** Issues in this public repo, which is fine only because the data is synthetic. A real project would need a private repo.

@@ -26,7 +26,7 @@ An AI agent that explains each finding, cites the policy and proposes a fix, wit
 A weekly run that shows what changed. The results of spec 3 changed it: the weekly agent only explains, and doesn't look for problems.
 
 **Before starting (owner)**
-- [ ] Retry the Google Cloud spend cap. Today's budget only sends alerts, and a weekly run spends without anyone watching.
+- [ ] Create the spend cap for Vertex AI, next to today's budget, which only sends alerts. A token quota was tested on 2026-12-22 and isn't enforced.
 
 The requirements are in its approved [`spec.md`](2026-12-22-routine_inspections/spec.md).
 
