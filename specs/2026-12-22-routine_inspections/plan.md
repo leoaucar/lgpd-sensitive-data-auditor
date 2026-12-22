@@ -1,6 +1,6 @@
 # Plan: Routine inspections
 
-How the requirements in [`spec.md`](spec.md) are met. Facts marked **to test** are not settled by the docs, and T10 answers them before anything else is built.
+How the requirements in [`spec.md`](spec.md) are met. T10 tested what the docs don't settle, before anything else was built.
 
 ## Overview
 
@@ -89,8 +89,9 @@ If 1 or 2 fails, stop and change the spec. The first alternative to propose is a
 
 - Workload Identity Federation: GitHub proves which repo and branch is running, and Google gives a short-lived login. Nothing is stored.
 - The condition requires this repository's numeric ID, `refs/heads/main` and the inspection workflow.
-- The federated identity gets one role, the smallest that allows calling a model.
-- **To test in T10:** the docs don't say whether Vertex AI accepts this login directly. If not, a service account with that one role is used in between.
+- Setting it up switches on four free Google services: IAM, IAM credentials, token exchange (STS) and Resource Manager.
+- The federated identity gets one custom role with one permission, `aiplatform.endpoints.predict`.
+- **Tested in T10:** Vertex AI accepts this login directly, so there is no service account in between.
 - The login lasts minutes, and one spec 3 run took about one. The step is placed right before `explain`.
 - `check_google_login` refuses `GOOGLE_APPLICATION_CREDENTIALS`, which this login sets. It will accept it only for a federated login to this project, with a test that a stored key is still refused.
 

@@ -12,11 +12,11 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 **Covers:** R7, R8
 
 - [x] With a throwaway wheel, answer the four questions in `plan.md` about the Databricks job. Record each answer.
-- [ ] Test the Google login from GitHub. It needs a workflow on `main`, so it uses one small pull request that the owner merges.
-- [ ] Remove the throwaway job and workflow.
+- [x] Test the Google login from GitHub, from a throwaway branch. The owner approved this instead of a pull request to `main`.
+- [x] Remove the throwaway job, login rule and branches.
 - [ ] Stop: the owner sees the answers. If one is no, change the spec and plan first.
 
-**Done when:** every "to test" in `plan.md` has a recorded answer.
+**Done when:** every open question in `plan.md` has a recorded answer.
 
 **REVIEW:**
 - Who the job runs as, and why GitHub never gets the owner's login.
@@ -49,6 +49,7 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - [ ] Start one run by hand, repeat it, and run it once with a broken Google login.
 - [ ] Switch on the schedule, once the owner confirms the spend cap.
 - [ ] Update both READMEs, the architecture, the code guide and `tech-stack.md`. Write `docs/learning/day2.md`.
+- [ ] Give the owner every `REVIEW:` point of the project, this spec's first: the question, an explanation, and a link to the code that implements it.
 
 **Done when:** every check in `validation.md` has been run and recorded.
 

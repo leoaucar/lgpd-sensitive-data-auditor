@@ -45,7 +45,7 @@ The manual checks on GitHub need the workflow on `main`.
 
 ## Answers from T10
 
-Tested on 2026-12-22 with a throwaway package and job, both removed afterwards. V12 and V13 repeat these tests on the real job.
+Tested on 2026-12-22 with a throwaway package, job, login rule and two branches, all removed afterwards. V12 and V13 repeat the job tests on the real job.
 
 | Question | Answer |
 |---|---|
@@ -55,12 +55,17 @@ Tested on 2026-12-22 with a throwaway package and job, both removed afterwards. 
 | Can it change the job? | No. Refused: editing the job, changing who it runs as, raising its own permission, replacing the package, deleting the job |
 | Does a run it starts still run as the owner? | Yes, both for the API and for SQL |
 | Can it pass its own parameters? | **Yes.** Databricks accepted one and handed it to the code |
-| Does Vertex AI accept the direct login from GitHub? | Not tested yet. Google's docs don't settle it |
+| Does Vertex AI accept the direct login from GitHub? | Yes, for calling Gemini and for counting tokens. No service account in between, and no stored key |
+| How small can its permission be? | One: `aiplatform.endpoints.predict`. With it, listing buckets and login rules is refused (HTTP 403) |
+| Is another branch of the same repo refused? | Yes, by Google, before it gets any login |
 
-Two consequences for T12:
+Three consequences for T12:
 
 - **Parameters:** Databricks doesn't block them, so our entry point must refuse to run if it gets any. A test covers it.
 - **Package versions:** the job installed a newer `databricks-sdk` (0.180.0) than the locked one. The job must list the exact versions from `uv.lock`.
+- **First run:** Gemini refused the first call, 403, because the new permission hadn't taken effect. The same run repeated about 90 seconds later passed. After setting up the real login, wait a few minutes before testing it.
+
+**Not tested:** a pull request from a fork, and the condition on the workflow file. The test rule checked the repository ID and the branch only.
 
 ## Deviations
 
