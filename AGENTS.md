@@ -6,7 +6,8 @@ LGPD Sensitive-Data Auditor: a learning and portfolio project. It inspects a lak
 
 1. `specs/constitution.md`: the rules. They win over everything else in this repo.
 2. `specs/tech-stack.md`: the tools, and why we chose them.
-3. The folder of the spec you're working on.
+3. `specs/roadmap.md`: which specs are done and what comes next.
+4. The folder of the spec you're working on.
 
 ## Spec-Driven Development
 

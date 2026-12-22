@@ -22,7 +22,10 @@ This project compares a Databricks lakehouse with its **data contract** and Braz
 |---|---|---|
 | **Data foundation** | Synthetic lakehouse, data contract, access rules, CI | ✅ Built |
 | **Deterministic audit** | Measurements, rules, review queue and a measured score | ✅ Built |
-| **AI agent** | Written explanations and proposed fixes, with read-only access | 🔜 Next |
+| **AI agent** | Written explanations and proposed fixes, with no access to personal data | 🔜 Next |
+| **Routine inspections** | A weekly run that shows what is new, open or resolved | Planned |
+
+The [roadmap](specs/roadmap.md) has the details.
 
 ## How it works
 
@@ -144,6 +147,7 @@ Then run `uv run auditor day1`.
 |---|---|
 | [Architecture](docs/architecture.md) | How it's built, the main decisions and what each one costs |
 | [Code guide](docs/code-guide.md) | Every file, class and function |
+| [Roadmap](specs/roadmap.md) | What is done and what comes next |
 | [Specs](specs) | Requirements, plans and the result of every check |
 | [Constitution](specs/constitution.md) | The rules that everything here must follow |
 
