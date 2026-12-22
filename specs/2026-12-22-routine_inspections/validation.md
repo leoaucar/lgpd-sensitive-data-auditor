@@ -27,17 +27,17 @@ The manual checks on GitHub need the workflow on `main`.
 | V9 | R4 | An agent finding is listed apart and is never called resolved | Unit | Pass |
 | V10 | R5 | The counts of two made-up runs are correct, side by side | Unit | Pass, also on Databricks. A run from before this spec shows "findings not recorded" (see Deviations) |
 | V11 | R6 | Two runs started together don't overlap | Manual | not run |
-| V12 | R7 | The job finishes with no browser and runs as the owner, even when the restricted identity started it | Integration | not run |
-| V13 | R7 | The restricted identity is refused when it edits the job, its identity or its permissions | Integration | not run |
+| V12 | R7 | The job finishes with no browser and runs as the owner, even when the restricted identity started it | Integration | Pass, one part pending. On 2026-12-22 `auditor inspect`, signed in as the restricted identity, ran the job in 1m39s with no browser. It ran as the owner, with the deployed commit and the same 7 findings. Still to confirm in Databricks' audit log, which is about an hour behind: who started it |
+| V13 | R7 | The restricted identity is refused when it edits the job, its identity or its permissions | Integration | Pass. Refused: editing the job, changing who it runs as, raising its own permission, reading or writing the job's settings. A run with a parameter stopped before any audit |
 | V14 | R8 | The workflow has no `pull_request` trigger, the secret is limited to `main`, and no Google key is stored | Unit and manual | not run |
-| V15 | R8 | A stored Google key is still refused by `check_google_login` | Unit | not run |
-| V16 | R9 | `explain --missing` takes only unexplained rule findings, and no undeclared column | Unit | not run |
+| V15 | R8 | A stored Google key is still refused by `check_google_login` | Unit | Pass |
+| V16 | R9 | `explain --missing` takes only unexplained rule findings, and no undeclared column | Unit | Pass |
 | V17 | R9 | With the Google login broken, the inspection finishes and says that the agent failed | Manual | not run |
-| V18 | R10 | With nothing to explain, no Gemini client is created. The spec 3 limits still pass | Unit | not run |
+| V18 | R10 | With nothing to explain, no Gemini client is created. The spec 3 limits still pass | Unit | Pass, also on the real queue: nothing to explain, and no model called |
 | V19 | R10 | The Google spend cap exists, and the plan says what was tested about it | Manual, owner | Pass. The owner created the cap and confirmed it on 2026-12-22. Not checked by the agent, which has no access to billing |
-| V20 | R11 | New, reopened, changed or failed opens one issue. Only open and resolved ones open none | Unit | not run |
+| V20 | R11 | New, reopened, changed or failed opens one issue. Only open and resolved ones open none | Unit | Pass |
 | V21 | R11 | Repeating a run on GitHub opens no second issue | Manual | not run |
-| V22 | R12 | The issue holds no CPF, error message, AI text, name of a person or decision note. A hostile column name can't add Markdown or a mention | Unit | not run |
+| V22 | R12 | The issue holds no CPF, error message, AI text, name of a person or decision note. A hostile column name can't add Markdown or a mention | Unit | Pass |
 | V23 | R12 | A real issue is searched for every generated CPF, and none is found | Manual | not run |
 | V24 | R13 | A job that fails, or never starts, gives an issue and a failed workflow | Unit and manual | not run |
 | V25 | R14 | All existing tests pass, and an audit still gives 7 findings, precision 7/7 and recall 7/8 | Unit and integration | T11 part, pass: 350 unit tests and 31 on Databricks. A real audit gives 7 findings, 7/7 and 7/8. `test_lakehouse.py` not run. To repeat after T12 |
@@ -72,3 +72,5 @@ Three consequences for T12:
 - **A wrong zero (T11).** The first real `auditor changes` showed "0 findings" for a run from before this spec. Its findings were never saved, so the right answer is "unknown". Fixed, with a test that fails without the fix.
 - **`test_lakehouse.py` wasn't run in T11.** It needs `auditor reset` first, which would delete the queue and its explanations. T11 adds one table and doesn't change how the lakehouse is built.
 - **All tests that audit now restore the demo.** Before, their runs stayed in the history, and `auditor changes` would have compared real runs with test ones.
+- **`creator_user_name` isn't who started a run (T12).** The first version of V12 failed because of it: Databricks fills it with the owner of the job. The check now reads the audit log.
+- **The package list wasn't being uploaded (T12).** In `databricks.yml`, `sync.exclude` wins over `sync.include`. A dry run showed it before anything was created. The file now has its own folder, `deploy/`.

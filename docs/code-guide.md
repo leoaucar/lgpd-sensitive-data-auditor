@@ -598,6 +598,7 @@ The job has no repo, so the wheel carries the contracts, the policy, the SQL and
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
 | `integration/test_agent_queue.py` | A fake agent as the restricted identity: decisions and evidence survive, and no CPF is saved or sent |
+| `integration/test_job.py` | The real weekly job: who started it, who it ran as, and what the restricted identity can't do. It makes no audit |
 | `integration/test_history.py` | Three audits in a row, with one problem fixed, one planted and one table that fails. It restores the demo |
 | `integration/test_review_queue.py` | Two audits in a row: no duplicates, a decision survives, and every finding can be traced |
 
