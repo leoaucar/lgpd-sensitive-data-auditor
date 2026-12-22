@@ -2,6 +2,7 @@
 
 import json
 
+from auditor.adapters.databricks.history import to_key
 from auditor.adapters.databricks.sink import EVIDENCE, KEY, to_table_ref
 from auditor.adapters.databricks.sql_runner import SqlRunner
 from auditor.agent.budget import Budget
@@ -9,6 +10,7 @@ from auditor.agent.checks import Snapshot
 from auditor.agent.loop import Worked
 from auditor.core.comparison import AgentRun
 from auditor.core.contract import Contract
+from auditor.core.history import FindingKey
 from auditor.core.models import ColumnInfo, ColumnProtection, SuggestionRecord, TableProfile
 from auditor.core.rules import reported_by_agent
 
@@ -91,6 +93,17 @@ def read_snapshot(runner: SqlRunner, audit_run_id: str) -> Snapshot:
                 }
             )
     return snapshot
+
+
+def read_unexplained(runner: SqlRunner, audit_run_id: str) -> set[FindingKey]:
+    """List the rules' findings of one audit that have no explanation yet."""
+    rows = runner.run(
+        f"SELECT {', '.join(KEY)} FROM gold.review_queue WHERE last_seen_run = :run_id "
+        "AND source = 'rules' AND coalesce(explanation, '') = ''",
+        "read the findings without an explanation",
+        run_id=audit_run_id,
+    )
+    return {to_key(row) for row in rows}
 
 
 class AgentStore:

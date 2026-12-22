@@ -4,8 +4,8 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 ## Before T10 (owner)
 
-- [ ] Merge the pull request of spec 3.
-- [ ] Create the spend cap for Vertex AI in Google Cloud.
+- [x] Merge the pull request of spec 3.
+- [x] Create the spend cap for Vertex AI in Google Cloud.
 
 ## T10. Can it run without a browser?
 
@@ -42,8 +42,8 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R6, R9, R10, R11, R12, R13, R15
 
-- [ ] Add `explain --missing`.
-- [ ] Write the issue's text in `core/notice.py`, with tests for hostile names, then the GitHub adapter.
+- [x] Add `explain --missing`.
+- [x] Write the issue's text in `core/notice.py`, with tests for hostile names, then the GitHub adapter.
 - [ ] Write the job, `auditor inspect` and the workflow, without a schedule.
 - [ ] Stop: the owner approves the pull request that puts the workflow on `main`.
 - [ ] Start one run by hand, repeat it, and run it once with a broken Google login.

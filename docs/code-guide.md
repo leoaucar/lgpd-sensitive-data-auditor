@@ -31,6 +31,9 @@ The entry point. `uv run auditor ...` calls `main`.
 | `write_report` | Saves that report in `eval/reports/day1.md` and prints the score |
 | `explain_with_gemini` | Signs in as the restricted identity, runs the agent one to three times and prints how each item ended |
 | `explain` | One agent run over the latest audit: read, work, save. It takes any model, so the tests use a scripted one |
+| `explain_missing` | The agent's weekly role: only the rules' findings with no explanation. With none, it ends before reaching a model |
+| `key_of` | The queue's key of one of the agent's items |
+| `notify` | The last step of the weekly run: compares, opens an issue if needed, and fails if something went wrong |
 | `Explained` | How one agent run ended |
 | `write_comparison` | Scores the rules and the last three agent runs, and writes `eval/reports/day2.md` |
 | `git_sha` | The version of the code, saved with each run. It ends in `-dirty` if there were unsaved changes |
@@ -47,6 +50,7 @@ The entry point. `uv run auditor ...` calls `main`.
 | `load_settings` | Reads `.env`. Google's project and bucket are only required when asked for. Its values win over the shell, so a work login can't be used by accident |
 | `required` | Inside `load_settings`: returns one setting, or stops and names it |
 | `check_google_login` | Stops unless the Google login belongs to this project |
+| `_is_github_login` | Accepts the short-lived login that GitHub gets, and refuses any stored key |
 
 ---
 
@@ -191,8 +195,24 @@ The only module that reads the ground truth.
 | `SeenFinding`, `PastRun` | A finding as one run saw it, and one run |
 | `QueueEntry` | A row of the review queue, as it is now |
 | `Change`, `Exposure` | The answers: one finding's state, and one run's totals |
+| `Changes` | Everything that `auditor changes` and the issue show |
 
 **Worth knowing:** a run is compared with the last one that *checked the table*, not simply the last one. Otherwise, one week without access would make every finding look new again.
+
+### `notice.py`: the public message about an inspection
+
+| Name | What it does |
+|---|---|
+| `write_notice` | Writes the issue, or returns nothing if nobody needs to act |
+| `needs_attention` | Whether one finding is worth an issue: new, changed, or back without having been rejected |
+| `failures_in` | What went wrong, from how each step ended |
+| `Failure` | The four things that can go wrong, each with a fixed text |
+| `Notice` | A title, a body and a hidden marker |
+| `decision` | A person's decision in one known word. Anything else is only "decided" |
+| `safe_name` | Makes a name safe to publish: no Markdown, mention, CPF or phone |
+| `_table`, `_place`, `_exposure` | The parts of the body |
+
+**Worth knowing:** `status` is free text, so someone could type a name in it. That is why the issue only shows words it knows.
 
 ### `comparison.py`: the rules next to the agent
 
@@ -379,10 +399,19 @@ The one module in the package, outside the adapters, that may import platform co
 
 **Worth knowing:** if tagging a new table fails, `_build_table` drops that still-empty table. Otherwise the next load would find it, assume it was finished and leave it unprotected.
 
+### `job.py`: starts the weekly audit
+
+| Name | What it does |
+|---|---|
+| `run_audit_job` | Finds the job by its name, starts it without parameters and waits. Too slow, it is cancelled |
+| `_is_over` | Whether a run ended, well or not |
+| `JobFailed` | The job didn't start or didn't end well. It holds only the kind of error |
+
 ### `agent_store.py`: what the agent reads and saves
 
 | Name | What it does |
 |---|---|
+| `read_unexplained` | The rules' findings of one audit that have no explanation yet |
 | `read_snapshot` | Reads one audit's inventory and measurements into memory |
 | `AgentStore` | The record of one agent run |
 | `AgentStore.start`, `AgentStore.finish` | Record how a run began and ended, with the tokens it used |
@@ -431,7 +460,7 @@ The one module in the package, outside the adapters, that may import platform co
 | Name | What it does |
 |---|---|
 | `read_history` | Reads every run and the queue, with four queries at once. It only reads |
-| `_key` | Turns the four key columns into a `FindingKey` |
+| `to_key` | Turns the four key columns into a `FindingKey` |
 
 ### `sink.py`: saves the results, and reads them back
 
@@ -469,6 +498,15 @@ The one module in the package, outside the adapters, that may import platform co
 | `_failed` | Reduces any error to its kind |
 
 ---
+
+## GitHub: `src/auditor/adapters/github/issues.py`
+
+| Name | What it does |
+|---|---|
+| `GitHubIssues` | The issues of one repo, with the temporary token of a workflow |
+| `GitHubIssues.open_once` | Opens an issue, unless one for the same run exists, open or closed |
+| `GitHubIssues._call` | One request. An error keeps only its HTTP status |
+| `GitHubFailed` | A failed call |
 
 ## SQL files: `sql/`
 
@@ -537,6 +575,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_policy.py` | Every cited article has its text, and thirteen questions find the right provision |
 | `unit/test_agent.py` | The tools, each reason to reject, a hostile column name, and every limit |
 | `unit/test_agent_run.py` | A whole run with a fake model, the prompt, what may be saved, and the comparison |
+| `unit/test_inspection.py` | The weekly run: when an issue opens, what it may say, that it opens once, and how a failure is told |
 | `unit/test_vertex_adapter.py` | No hidden calls to Gemini, no message in an error, and replies sent back unchanged |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |

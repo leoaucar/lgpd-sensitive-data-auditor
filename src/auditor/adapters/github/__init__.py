@@ -1,0 +1,1 @@
+"""Opens issues on GitHub."""

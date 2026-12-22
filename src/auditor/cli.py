@@ -1,10 +1,12 @@
 """The `auditor` command."""
 
 import argparse
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,8 +14,10 @@ from auditor.adapters.databricks.agent_store import (
     AgentStore,
     read_agent_runs,
     read_snapshot,
+    read_unexplained,
 )
 from auditor.adapters.databricks.history import read_history
+from auditor.adapters.databricks.job import JobFailed, run_audit_job
 from auditor.adapters.databricks.lakehouse import SCHEMAS, VOLUME, Lakehouse, WrongDataset
 from auditor.adapters.databricks.metadata import DatabricksMetadata
 from auditor.adapters.databricks.profiler import DatabricksProfiler
@@ -31,8 +35,10 @@ from auditor.adapters.databricks.sql_runner import (
     owner_client,
     restricted_client,
 )
+from auditor.adapters.github.issues import GitHubFailed, GitHubIssues
 from auditor.adapters.vertex.llm import VertexClient
 from auditor.agent.budget import Budget
+from auditor.agent.checks import Item
 from auditor.agent.loop import Worked, list_items, work_through
 from auditor.agent.policy import PolicySearch, load_policy
 from auditor.agent.prompts import prompt_hash
@@ -41,9 +47,9 @@ from auditor.core.comparison import NotComparable, latest_runs, render_compariso
 from auditor.core.contract import Contract, ContractError, load_contracts
 from auditor.core.evaluation import GROUND_TRUTH, load_ground_truth, render_report
 from auditor.core.history import (
-    Change,
+    Changes,
     Exposure,
-    QueueEntry,
+    FindingKey,
     compare,
     exposure,
     recorded_runs,
@@ -57,6 +63,7 @@ from auditor.core.models import (
     TableRef,
     UpsertResult,
 )
+from auditor.core.notice import failures_in, write_notice
 from auditor.core.ports import LLMClient
 from auditor.core.rules import AUDITED_LAYERS, evaluate, load_articles, undeclared_columns
 from auditor.datagen.generate import COLUMNS, file_name, generate, write_csv
@@ -94,16 +101,6 @@ class AuditResult:
     saved: UpsertResult
 
 
-@dataclass(frozen=True)
-class Changes:
-    """What changed in the latest run, and the exposure in it and in the run before."""
-
-    findings: list[Change]
-    from_agent: list[QueueEntry]
-    now: Exposure
-    before: Exposure | None
-
-
 def main() -> None:
     """Read the command line and run one command."""
     parser = argparse.ArgumentParser(prog="auditor", description="LGPD Sensitive-Data Auditor")
@@ -125,7 +122,15 @@ def main() -> None:
         "day1", parents=[dataset, source], help="generate, load, audit and evaluate"
     )
     explaining = commands.add_parser("explain", help="let the AI agent explain the latest audit")
-    explaining.add_argument("--runs", type=int, choices=[1, 2, 3], default=1)
+    how_much = explaining.add_mutually_exclusive_group()
+    how_much.add_argument("--runs", type=int, choices=[1, 2, 3], default=1)
+    how_much.add_argument(
+        "--missing", action="store_true", help="only findings of the rules with no explanation"
+    )
+    commands.add_parser("inspect", help="start the weekly audit job on Databricks and wait")
+    notifying = commands.add_parser("notify", help="open a GitHub issue if something needs it")
+    for step in ("audit", "explain"):
+        notifying.add_argument(f"--{step}", required=True, help="how GitHub says that step ended")
     commands.add_parser("compare", help="score the rules and three agent runs, side by side")
     commands.add_parser("reset", help="drop the demo schemas")
 
@@ -153,7 +158,15 @@ def main() -> None:
         if args.command in ("evaluate", "day1"):
             write_report()
         if args.command == "explain":
-            explain_with_gemini(args.runs)
+            if args.missing:
+                explain_missing()
+            else:
+                explain_with_gemini(args.runs)
+        if args.command == "inspect":
+            run_audit_job(restricted_client(load_settings(google=False)))
+            print("The audit job finished.")
+        if args.command == "notify":
+            notify(audit_ok=args.audit == "success", agent_ok=args.explain == "success")
         if args.command == "compare":
             write_comparison()
     except (
@@ -165,6 +178,8 @@ def main() -> None:
         QueryFailed,
         WrongDataset,
         FileNotFoundError,
+        GitHubFailed,
+        JobFailed,
     ) as error:
         sys.exit(f"Stopped. {error}")
 
@@ -337,13 +352,38 @@ def explain_with_gemini(runs: int) -> None:
         print(f"  {used.calls} calls, {used.tokens_in} tokens in, {used.tokens_out} out")
 
 
-def explain(runner: SqlRunner, client: LLMClient, model: str) -> Explained:
-    """Let the agent work through the latest audit once, and save what was accepted."""
+def explain_missing() -> None:
+    """Let the agent explain only the rules' findings that have no explanation yet."""
+    settings = load_settings(google=True)
+    runner = SqlRunner(restricted_client(settings), settings.warehouse_id)
+    missing = read_unexplained(runner, read_latest_run(runner).run_id)
+    # REVIEW: with nothing to explain, it ends here, before anything that could cost money.
+    if not missing:
+        print("Every finding has an explanation. No model was called.")
+        return
+    check_google_login(settings.google_project)
+    client = VertexClient(settings.google_project, settings.gemini_model)
+    result = explain(runner, client, settings.gemini_model, only=missing)
+    accepted = sum(worked.accepted is not None for worked in result.done)
+    print(f"Explained {accepted} of {len(missing)} findings: {result.status}")
+    if result.status != "completed":
+        sys.exit("Stopped. The agent didn't finish.")
+
+
+def explain(
+    runner: SqlRunner, client: LLMClient, model: str, only: set[FindingKey] | None = None
+) -> Explained:
+    """Let the agent work through the latest audit once, and save what was accepted.
+
+    With `only`, it explains those findings and doesn't look at undeclared columns.
+    """
     contracts = load_contracts(CONTRACTS)
     search = PolicySearch(load_policy(POLICY))
     audited = read_latest_run(runner)
     snapshot = read_snapshot(runner, audited.run_id)
     items = list_items(contracts, audited.findings, snapshot)
+    if only is not None:
+        items = [item for item in items if item.kind == "explain" and key_of(item) in only]
     store = AgentStore(runner, uuid4().hex, audited.run_id, model)
     store.start(git_sha(), prompt_hash())
     budget = Budget()
@@ -352,6 +392,43 @@ def explain(runner: SqlRunner, client: LLMClient, model: str) -> Explained:
     status = "incomplete" if any(worked.problem for worked in done) else "completed"
     store.finish(status, budget)
     return Explained(status, done, budget)
+
+
+def key_of(item: Item) -> FindingKey:
+    """Return the key that the review queue uses for the same finding."""
+    return FindingKey(
+        contract_id=item.contract_id,
+        table=item.table,
+        column=item.column,
+        finding_type=item.finding_type,
+    )
+
+
+def notify(audit_ok: bool, agent_ok: bool) -> None:
+    """Open one GitHub issue if something needs a person, and fail if something went wrong."""
+    names = ["GITHUB_REPOSITORY", "GITHUB_TOKEN", "GITHUB_RUN_ID"]
+    repo, token, workflow_run = (os.environ.get(name, "") for name in names)
+    if not (repo and token and workflow_run):
+        raise ConfigError(f"this command only runs on GitHub, which sets {', '.join(names)}")
+    changes = None
+    # REVIEW: after a failed audit, the latest finished run is last week's. Showing it as this
+    # week's result would hide the failure, so nothing is compared.
+    if audit_ok:
+        try:
+            settings = load_settings(google=False)
+            runner = SqlRunner(restricted_client(settings), settings.warehouse_id)
+            changes = read_changes(runner)
+        except (ConfigError, NotComparable, QueryFailed) as error:
+            print(f"Not compared. {error}")
+    failures = failures_in(changes, audit_ok, agent_ok)
+    notice = write_notice(changes, failures, datetime.now(UTC), workflow_run)
+    if notice is None:
+        print("Nothing needs attention. No issue was opened.")
+    else:
+        opened = GitHubIssues(repo, token).open_once(notice)
+        print("Opened an issue." if opened else "There is already an issue for this run.")
+    if failures:
+        sys.exit("Stopped. The inspection isn't complete.")
 
 
 def write_comparison() -> None:

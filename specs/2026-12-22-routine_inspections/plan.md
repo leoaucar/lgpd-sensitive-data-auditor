@@ -26,7 +26,7 @@ One workflow with four steps: start the job and wait, explain, compare, tell peo
 | `sql/audit/tables.sql` | changed | Adds `audit.run_findings` |
 | `databricks.yml` | new | The job, as an Asset Bundle |
 | `.github/workflows/inspection.yml` | new | The weekly run |
-| `cli.py` | changed | `inspect`, `changes`, and `explain --missing` |
+| `cli.py` | changed | `changes`, `explain --missing`, `inspect` (starts the job and waits) and `notify` (opens the issue) |
 | `core/models.py`, `core/rules.py` | changed | A finding carries the `kinds` that the detectors found |
 
 ## Which findings each run had
@@ -74,8 +74,8 @@ The auditor must know what the person saw, without writing to their columns. It 
 - **No parameters.** Databricks lets whoever starts the job pass some (tested in T10), so the entry point stops if it gets any.
 - **Exact package versions,** taken from `uv.lock`. Otherwise the job installs newer ones than we tested.
 - **`max_concurrent_runs: 1`,** and a concurrency group in the workflow (R6).
-- **Settings:** the job needs the warehouse ID and the restricted identity's ID. Neither is a secret. `load_settings` changes to accept settings without a `.env` file.
-- **Files:** contracts, policy and SQL are read from the repo folder today. They must travel inside the wheel.
+- **Settings:** the job needs the warehouse ID and the restricted identity's ID. Neither is a secret, but the job takes no parameters. They are kept in the owner's secret scope, which already holds the CPF key and which the restricted identity can't read.
+- **Files:** contracts, policy and SQL are read from the repo folder today. They must travel inside the wheel. `uv_build` can't include folders outside `src/`, so the build tool becomes `hatchling` (approved on 2026-12-22). A test opens the wheel and looks for them.
 - **Alternative:** give GitHub the owner's token. Simpler, but one leaked secret would then open everything.
 
 **Tested in T10, all four answered yes** (details in `validation.md`):
@@ -128,8 +128,10 @@ The workflow's schedule is switched on only after the owner confirms the spend c
 
 - **Title:** `[SYNTHETIC] Inspection 2026-12-28: 1 new, 0 reopened, 5 open`.
 - **Body:** the counts of R5, then tables of new, reopened, changed, resolved and not-checked findings. Each line has names, type, article, age and the person's status, but not `decided_by` or the note, which could name someone.
-- **No duplicates:** a hidden marker with the run ID in the body. Before opening an issue, open and closed ones are searched for that marker.
+- **No duplicates:** a hidden marker in the body, with the audit's run ID if there are findings to tell, or the workflow run's ID if there is only a failure. Before opening an issue, open and closed ones are searched for that marker.
 - **A run that fails before it has a run ID** uses the workflow run's ID as the marker.
+- **Decisions** are shown as `pending`, `accepted` or `rejected`. The column is free text, so anything else is shown only as "decided".
+- **A rejected finding that comes back unchanged** opens no issue, following decision 2 of the spec.
 - Names are placed inside code marks and cleaned, because a column name could hold Markdown or an `@mention`.
 - It uses GitHub's own temporary token, with permission to write issues and nothing else.
 

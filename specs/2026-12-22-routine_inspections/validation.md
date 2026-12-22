@@ -34,7 +34,7 @@ The manual checks on GitHub need the workflow on `main`.
 | V16 | R9 | `explain --missing` takes only unexplained rule findings, and no undeclared column | Unit | not run |
 | V17 | R9 | With the Google login broken, the inspection finishes and says that the agent failed | Manual | not run |
 | V18 | R10 | With nothing to explain, no Gemini client is created. The spec 3 limits still pass | Unit | not run |
-| V19 | R10 | The Google spend cap exists, and the plan says what was tested about it | Manual, owner | not run |
+| V19 | R10 | The Google spend cap exists, and the plan says what was tested about it | Manual, owner | Pass. The owner created the cap and confirmed it on 2026-12-22. Not checked by the agent, which has no access to billing |
 | V20 | R11 | New, reopened, changed or failed opens one issue. Only open and resolved ones open none | Unit | not run |
 | V21 | R11 | Repeating a run on GitHub opens no second issue | Manual | not run |
 | V22 | R12 | The issue holds no CPF, error message, AI text, name of a person or decision note. A hostile column name can't add Markdown or a mention | Unit | not run |

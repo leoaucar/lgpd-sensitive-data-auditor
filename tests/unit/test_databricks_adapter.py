@@ -1,5 +1,6 @@
 """The Databricks code refuses other catalogs and leaks nothing in errors. No network needed."""
 
+import json
 import os
 import traceback
 from pathlib import Path
@@ -167,3 +168,42 @@ def test_a_google_login_of_another_project_is_refused(
     monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", "x")
     with pytest.raises(ConfigError, match="would replace"):
         check_google_login("this-project")
+
+
+GITHUB_LOGIN = {
+    "type": "external_account",
+    "audience": "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/a",
+    "token_url": "https://sts.googleapis.com/v1/token",
+    "credential_source": {"url": "https://example.test/token"},
+}
+
+
+@pytest.mark.parametrize(
+    ("change", "on_github", "accepted"),
+    [
+        ({}, "true", True),
+        ({}, "", False),  # the same file on someone's computer
+        ({"type": "service_account", "private_key": "x"}, "true", False),
+        ({"private_key": "x"}, "true", False),
+        ({"type": "authorized_user"}, "true", False),
+        ({"token_url": "https://example.test"}, "true", False),
+        ({"credential_source": {"executable": {"command": "x"}}}, "true", False),
+        ({"service_account_impersonation_url": "https://example.test"}, "true", False),
+    ],
+)
+def test_v15_only_the_login_of_github_is_accepted_and_never_a_stored_key(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    change: dict[str, Any],
+    on_github: str,
+    accepted: bool,
+) -> None:
+    file = tmp_path / "login.json"
+    file.write_text(json.dumps(GITHUB_LOGIN | change), encoding="utf-8")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(file))
+    monkeypatch.setenv("GITHUB_ACTIONS", on_github)
+    if accepted:
+        check_google_login("project")
+    else:
+        with pytest.raises(ConfigError, match="would replace"):
+            check_google_login("project")

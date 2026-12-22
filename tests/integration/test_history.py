@@ -16,9 +16,9 @@ from detector_cases import CPF
 
 from auditor.adapters.databricks.history import read_history
 from auditor.adapters.databricks.sql_runner import QueryFailed, SqlRunner
-from auditor.cli import Changes, audit, read_changes
+from auditor.cli import audit, read_changes
 from auditor.config import CATALOG
-from auditor.core.history import Change, State
+from auditor.core.history import Change, Changes, State
 from auditor.core.models import FindingType
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")

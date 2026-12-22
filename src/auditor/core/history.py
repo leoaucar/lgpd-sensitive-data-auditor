@@ -83,6 +83,15 @@ class Exposure(Model):
     tables_total: int
 
 
+class Changes(Model):
+    """What changed in the latest run, and the exposure in it and in the run before."""
+
+    findings: list[Change]
+    from_agent: list[QueueEntry]
+    now: Exposure
+    before: Exposure | None
+
+
 def compare(runs: list[PastRun], queue: list[QueueEntry]) -> list[Change]:
     """Return the state of every rule finding after the latest run."""
     history = recorded_runs(runs, queue)

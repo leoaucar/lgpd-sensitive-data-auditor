@@ -38,7 +38,7 @@ def read_history(runner: SqlRunner) -> tuple[list[PastRun], list[QueueEntry]]:
         found.setdefault(run_id, []).append(
             SeenFinding.model_validate(
                 {
-                    "key": _key(key),
+                    "key": to_key(key),
                     "article_id": article_id,
                     "kinds": kinds.split("+") if kinds else [],
                     "status": status,
@@ -57,7 +57,7 @@ def read_history(runner: SqlRunner) -> tuple[list[PastRun], list[QueueEntry]]:
     ]
     entries = [
         QueueEntry(
-            key=_key(key),
+            key=to_key(key),
             article_id=article_id,
             status=status,
             source=source,
@@ -70,7 +70,7 @@ def read_history(runner: SqlRunner) -> tuple[list[PastRun], list[QueueEntry]]:
     return history, entries
 
 
-def _key(row: list[str]) -> FindingKey:
+def to_key(row: list[str]) -> FindingKey:
     """Turn the four key columns into a key."""
     contract_id, table_name, column, finding_type = row
     return FindingKey.model_validate(
