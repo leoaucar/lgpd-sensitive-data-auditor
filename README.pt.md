@@ -29,7 +29,7 @@ O código e os demais documentos estão em inglês.
 | **Agente de IA** | Explicações e propostas de correção, sem acesso a dados pessoais | ✅ Pronto |
 | **Inspeções de rotina** | Uma execução semanal que mostra o que é novo, está aberto ou foi resolvido | ✅ Pronto |
 
-Os detalhes estão no [roadmap](specs/roadmap.md).
+As quatro partes estão prontas. O próximo passo é revisar os textos da ANPD, a autoridade brasileira de proteção de dados. Os detalhes estão no [roadmap](specs/roadmap.md).
 
 ## Como funciona
 
@@ -204,7 +204,21 @@ O workflow está em [`inspection.yml`](.github/workflows/inspection.yml). Ele pr
 
 </details>
 
-## Como decidir sobre um achado
+## Como ver os resultados e decidir
+
+| Onde | O que aparece ali |
+|---|---|
+| A tabela `gold.review_queue`, no editor SQL do Databricks | Todos os achados, com a evidência e o texto da IA. As decisões são tomadas aqui |
+| `uv run auditor changes` | O que é novo, está aberto, foi reaberto, foi resolvido ou não foi verificado |
+| A [página Actions](https://github.com/leoaucar/lgpd-sensitive-data-auditor/actions/workflows/inspection.yml) | Se cada execução semanal funcionou |
+| [Issues com a etiqueta `inspection`](https://github.com/leoaucar/lgpd-sensitive-data-auditor/issues?q=label%3Ainspection) | As execuções que precisaram de uma pessoa |
+
+```sql
+SELECT table_name, column_name, finding_type, summary, explanation, proposed_fix, source, status
+FROM lgpd_demo_synthetic.gold.review_queue;
+```
+
+O `summary` vem das regras. `explanation` e `proposed_fix` vêm da IA, então confira os dois.
 
 Mude o `status` em `gold.review_queue` para `accepted` (aceito) ou `rejected` (rejeitado) e, se quiser, acrescente o seu nome e uma nota. Só o status aparece na issue pública. Se um achado estiver marcado como alterado e a sua resposta continuar a mesma, mude para `pending`, espere a próxima auditoria e decida de novo.
 
@@ -228,6 +242,7 @@ Mude o `status` em `gold.review_queue` para `accepted` (aceito) ou `rejected` (r
 |---|---|
 | [Arquitetura](docs/architecture.md) | Como foi construído, as principais decisões e o custo de cada uma |
 | [Guia do código](docs/code-guide.md) | Cada arquivo, classe e função |
+| [Perguntas de revisão](docs/learning/review-questions.md) | 70 perguntas sobre o projeto, cada uma com a resposta e um link para o código |
 | [Roadmap](specs/roadmap.md) | O que está pronto e o que vem depois |
 | [Specs](specs) | Requisitos, planos e o resultado de cada verificação |
 | [Constituição](specs/constitution.md) | As regras que tudo aqui precisa seguir |

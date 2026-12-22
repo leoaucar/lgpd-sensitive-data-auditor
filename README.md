@@ -13,6 +13,6 @@
   <a href="README.en.md">Read in English</a> · <a href="README.pt.md">Leia em português</a>
 </h3>
 
-**🇬🇧** Compares a Databricks lakehouse with its data contract and Brazil's data protection law, the LGPD. Rules find the mismatches, an AI agent drafts an explanation of each one, and a person decides. All data is synthetic.
+**🇬🇧** Compares a Databricks lakehouse with its data contract and Brazil's data protection law, the LGPD. Rules find the mismatches, an AI agent drafts an explanation of each one, and a person decides. It runs every week and calls someone only when needed. All data is synthetic.
 
-**🇧🇷** Compara um lakehouse no Databricks com o seu contrato de dados e com a LGPD. Regras encontram as divergências, um agente de IA redige uma explicação de cada uma, e uma pessoa decide. Todos os dados são sintéticos.
+**🇧🇷** Compara um lakehouse no Databricks com o seu contrato de dados e com a LGPD. Regras encontram as divergências, um agente de IA redige uma explicação de cada uma, e uma pessoa decide. Ele roda toda semana e só chama alguém quando é preciso. Todos os dados são sintéticos.

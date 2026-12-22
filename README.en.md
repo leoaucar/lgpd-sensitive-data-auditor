@@ -27,7 +27,7 @@ This project compares a Databricks lakehouse with its **data contract** and Braz
 | **AI agent** | Written explanations and proposed fixes, with no access to personal data | ✅ Built |
 | **Routine inspections** | A weekly run that shows what is new, open or resolved | ✅ Built |
 
-The [roadmap](specs/roadmap.md) has the details.
+All four parts are finished. Next comes a review of the texts from ANPD, Brazil's data protection authority. The [roadmap](specs/roadmap.md) has the details.
 
 ## How it works
 
@@ -202,7 +202,21 @@ The workflow is in [`inspection.yml`](.github/workflows/inspection.yml). It need
 
 </details>
 
-## Deciding on a finding
+## Seeing the results and deciding
+
+| Where | What you see there |
+|---|---|
+| The table `gold.review_queue`, in the Databricks SQL editor | Every finding, with its evidence and the AI's text. Decisions are made here |
+| `uv run auditor changes` | What is new, open, reopened, resolved or not checked |
+| The [Actions page](https://github.com/leoaucar/lgpd-sensitive-data-auditor/actions/workflows/inspection.yml) | Whether each weekly run worked |
+| [Issues with the label `inspection`](https://github.com/leoaucar/lgpd-sensitive-data-auditor/issues?q=label%3Ainspection) | The runs that needed a person |
+
+```sql
+SELECT table_name, column_name, finding_type, summary, explanation, proposed_fix, source, status
+FROM lgpd_demo_synthetic.gold.review_queue;
+```
+
+`summary` comes from the rules. `explanation` and `proposed_fix` come from the AI, so check them.
 
 Change `status` in `gold.review_queue` to `accepted` or `rejected`, and add your name and a note if you like. Only the status appears in the public issue. If a finding is marked as changed and your answer is still the same, set it to `pending`, wait for the next audit, and decide again.
 
@@ -226,6 +240,7 @@ Change `status` in `gold.review_queue` to `accepted` or `rejected`, and add your
 |---|---|
 | [Architecture](docs/architecture.md) | How it's built, the main decisions and what each one costs |
 | [Code guide](docs/code-guide.md) | Every file, class and function |
+| [Review questions](docs/learning/review-questions.md) | 70 questions about the design, each with its answer and a link to the code |
 | [Roadmap](specs/roadmap.md) | What is done and what comes next |
 | [Specs](specs) | Requirements, plans and the result of every check |
 | [Constitution](specs/constitution.md) | The rules that everything here must follow |
