@@ -566,7 +566,7 @@ A standalone script that tested each uncertain platform feature before anything 
 
 ## The package: `scripts/build_hook.py`
 
-The job has no repo, so the wheel carries the contracts, the policy, the SQL and the commit. `CommitHook.initialize` runs when a wheel is built, and adds the commit as a `VERSION` file.
+The job has no repo, so the wheel carries the contracts, the policy, the SQL and the commit. `CommitHook` runs when a wheel is built: `CommitHook.initialize` adds the commit as a `VERSION` file.
 
 ---
 
