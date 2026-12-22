@@ -27,7 +27,7 @@ O código e os demais documentos estão em inglês.
 | **Base de dados** | Lakehouse sintético, contrato de dados, regras de acesso, CI | ✅ Pronto |
 | **Auditoria por regras** | Medições, regras, fila de revisão e uma nota medida | ✅ Pronto |
 | **Agente de IA** | Explicações e propostas de correção, sem acesso a dados pessoais | ✅ Pronto |
-| **Inspeções de rotina** | Uma execução semanal que mostra o que é novo, está aberto ou foi resolvido | 🔜 Próximo |
+| **Inspeções de rotina** | Uma execução semanal que mostra o que é novo, está aberto ou foi resolvido | ✅ Pronto |
 
 Os detalhes estão no [roadmap](specs/roadmap.md).
 
@@ -49,6 +49,15 @@ flowchart LR
 O auditor faz as contagens dentro do Databricks e nunca traz um valor para fora. Depois, regras comparam as contagens com o contrato. Esta parte não usa IA e funciona sem ela.
 
 Em seguida, um **agente de IA** (Gemini) explica cada achado em português, cita a política e propõe uma correção. Ele também examina as colunas que ninguém declarou e que nenhuma regra reconheceu. Ele vê nomes, tags e contagens, nunca um valor, e o código confere tudo o que ele escreve antes de salvar.
+
+### Toda semana, sem ninguém precisar iniciar
+
+```mermaid
+flowchart LR
+  GH["GitHub Actions<br/>toda segunda-feira"] --> J["Job no Databricks<br/>auditoria"] --> E["Agente de IA<br/>explica o que é novo"] --> C["Comparação com<br/>auditorias anteriores"] --> I["Issue no GitHub<br/>só se for preciso"]
+```
+
+Cada achado é **novo**, **aberto**, **reaberto**, **resolvido** ou **não verificado**. Uma issue só é aberta quando alguém precisa agir: algo novo, algo que voltou, uma decisão que não corresponde mais aos dados ou uma execução que falhou. [Aqui está uma](https://github.com/leoaucar/lgpd-sensitive-data-auditor/issues/6), de um problema plantado como teste.
 
 ## Dá para confiar? Oito armadilhas e três iscas
 
@@ -105,6 +114,8 @@ Ou seja: as regras encontram os problemas, o agente rascunha o texto e uma pesso
 - **As medições também não vazam dados.** O modelo delas não tem campo para um valor bruto.
 - **O trabalho humano é preservado.** Recarregar os dados mantém as tags e máscaras que as pessoas adicionaram, e uma nova auditoria nunca muda as decisões delas.
 - **"Não verificado" nunca é "limpo".** Se uma tabela não pôde ser medida, o relatório avisa.
+- **Uma decisão cobre só o que a pessoa viu.** Se um achado rejeitado passar a ter outro tipo de dado, ele é marcado e uma issue é aberta.
+- **O GitHub nunca recebe o login do dono.** Ele guarda um único segredo do Databricks, de uma identidade que pode iniciar a auditoria semanal, mas não alterá-la. O Google não exige nenhuma chave guardada.
 - **Nenhum número inventado pertence a uma pessoa real.** Todo número de 11 dígitos é conferido, não só os CPFs.
 
 ## Experimente
@@ -141,6 +152,7 @@ Isso gera os dados, monta todas as camadas, faz a auditoria e escreve o relatór
 | `uv run auditor changes` | Mostra o que é novo, continua aberto, foi resolvido ou voltou desde as auditorias anteriores |
 | `uv run auditor evaluate` | Avalia a última auditoria e escreve `eval/reports/day1.md` |
 | `uv run auditor explain --runs 3` | O agente de IA explica a última auditoria, três vezes. Precisa do Google Cloud |
+| `uv run auditor explain --missing` | Explica só os achados que ainda não têm explicação |
 | `uv run auditor compare` | Avalia as regras e as três execuções do agente e escreve `eval/reports/day2.md` |
 | `uv run auditor reset` | Remove as tabelas, inclusive a fila e as decisões |
 
@@ -178,6 +190,24 @@ Depois rode `uv run auditor day1`.
 
 </details>
 
+<details>
+<summary>Como rodar toda semana</summary>
+
+É preciso ter o [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) e fazer `databricks auth login` uma vez. Depois, crie o job e inicie-o uma vez:
+
+```bash
+uv run auditor deploy
+uv run auditor inspect
+```
+
+O workflow está em [`inspection.yml`](.github/workflows/inspection.yml). Ele precisa de um ambiente do GitHub chamado `inspection` e de uma regra de login do Google para o seu próprio repositório. A [página de arquitetura](docs/architecture.md#the-weekly-inspection) explica os dois.
+
+</details>
+
+## Como decidir sobre um achado
+
+Mude o `status` em `gold.review_queue` para `accepted` (aceito) ou `rejected` (rejeitado) e, se quiser, acrescente o seu nome e uma nota. Só o status aparece na issue pública. Se um achado estiver marcado como alterado e a sua resposta continuar a mesma, mude para `pending`, espere a próxima auditoria e decida de novo.
+
 ## Limitações
 
 - **Ele encontra aquilo para o que tem um detector:** CPFs, telefones, hashes simples de CPFs e grupos pequenos. As outras colunas não declaradas são listadas no relatório para uma pessoa conferir.
@@ -185,7 +215,7 @@ Depois rode `uv run auditor day1`.
 - **As medições usam o login do dono,** porque precisam enxergar através das máscaras. Uma identidade separada, só de leitura, seria mais segura.
 - **O texto da IA pode estar errado.** As verificações provam que uma citação existe e foi consultada, não que ela se aplica. Todo texto precisa de uma pessoa.
 - **A identidade do agente pode escrever na fila de revisão inteira.** O Databricks não permite limitar isso a algumas colunas, então só o nosso código a mantém longe das decisões humanas. Uma tabela separada para as sugestões seria mais segura.
-- **Ele roda manualmente.** Nada está agendado ainda.
+- **Uma semana sem execução passa em silêncio.** O GitHub desliga os agendamentos após 60 dias sem atividade no repositório, e aí nenhuma issue é aberta. Confira a data da última execução na página Actions.
 - **A parte jurídica é ilustrativa.** O art. 13, parágrafo 4º, da LGPD define pseudonimização para estudos em saúde pública, e aqui é usado por analogia.
 
 ## Feito com

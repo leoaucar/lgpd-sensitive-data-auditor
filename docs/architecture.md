@@ -38,7 +38,7 @@ flowchart LR
   T -.-> SC
 ```
 
-The boxes are the specs `data_foundation`, `deterministic_audit` and `agent_enrichment`.
+The boxes are the specs `data_foundation`, `deterministic_audit` and `agent_enrichment`. The fourth one, `routine_inspections`, runs the last two [every week](#the-weekly-inspection).
 
 ## The layers
 
@@ -67,13 +67,15 @@ flowchart TD
   CLI --> AD["adapters/databricks/<br/>SQL and lakehouse"]
   CLI --> CF["config.py<br/>settings"]
   AD --> CF
-  DG --> CO["core/<br/>contract, detectors, rules, evaluation"]
+  DG --> CO["core/<br/>contract, detectors, rules,<br/>history, notice, evaluation"]
   AD --> CO
   CLI --> CO
   CLI --> AT["agent/<br/>tools, checks, limits, prompt"]
   CLI --> VX["adapters/vertex/<br/>Gemini"]
+  CLI --> GI["adapters/github/<br/>issues"]
   AT --> CO
   VX --> CO
+  GI --> CO
   AD --> SQL["sql/<br/>one create and one load file per table"]
 ```
 
@@ -131,6 +133,34 @@ A table that couldn't be measured says nothing about its findings, so they are "
 
 **For reviewers:** to repeat the same decision after a finding changed, set it to `pending`, wait for the next audit, and decide again. Without that step the auditor can't tell that you looked a second time.
 
+## The weekly inspection
+
+```mermaid
+flowchart LR
+  T["GitHub Actions<br/>Mondays, or by hand"] -- "restricted identity" --> J["Databricks job<br/>runs as the owner"]
+  J --> DB[("audit tables<br/>and review queue")]
+  T -- "10-minute Google login" --> E["explain --missing"] --> DB
+  DB --> N["notify"] --> I["GitHub Issue<br/>only if needed"]
+```
+
+1. **`auditor inspect`** starts the job and waits. The job runs the same `run_audit` as `auditor audit`.
+2. **`auditor explain --missing`** explains the rules' findings that have no text yet. With none, no model is called. If it fails, the inspection continues.
+3. **`auditor notify`** compares the audits and opens one issue if a person is needed. After a failed audit it compares nothing, because the latest finished audit would be last week's.
+
+**Who can do what**
+
+| Identity | Where its login is | What it can do |
+|---|---|---|
+| Owner | Only on the owner's computer. The job gets it from Databricks itself | Everything |
+| Restricted identity | One secret in GitHub, only for `main` | Start and cancel the job, read the measurements, write to the review queue |
+| GitHub's Google login | Nowhere. GitHub proves which workflow is running and gets a login that expires in minutes | Call Gemini, nothing else |
+
+**What a stolen restricted secret could do:** start or cancel audits, read the measurements, and change or delete rows in the review queue, decisions included. **What it couldn't do:** read any personal data, change the job or its permissions, or call Gemini. Delta's table history would allow a restore, and deleting the secret in Databricks stops it.
+
+**What a stranger's pull request could reach:** nothing. The workflow never starts from one, the secret is only given to `main`, and Google checks the repo, the branch and the workflow file.
+
+**To set it up for another repo:** create the GitHub environment `inspection`, limited to `main`, with the four Databricks values and `GOOGLE_LOGIN_PROVIDER`. In Google Cloud, create a Workload Identity pool and provider whose condition names the repo's numeric ID, `refs/heads/main` and the workflow file. Give it a custom role with only `aiplatform.endpoints.predict`. A new permission can take a minute or two to work.
+
 ## What happens in `auditor explain`
 
 1. **Sign in** as the restricted identity, and read the latest audit into memory: findings, inventory and measurements.
@@ -161,6 +191,9 @@ The model never sees a value, never writes SQL, and isn't told which article the
 | **The agent writes to the queue itself** | One place for people to look | Databricks grants the whole table, so only our code protects the human columns |
 | **Keyword search (BM25)**, not embeddings | Small, free and easy to explain | It misses questions that use other words |
 | **Checks in code**, not in the prompt | A prompt can be ignored, a check can't | They prove that a citation exists, not that it fits |
+| **GitHub starts the job**, not a Databricks schedule | The same place starts the audit, runs the agent and tells people | GitHub stops schedules after 60 days without activity |
+| **An issue only when someone is needed** | A weekly message that says "nothing" would soon be ignored | A run that never started is silent |
+| **A decision is dated by the next audit** | The reviewer only changes one word | Deciding the same thing twice needs a step through `pending` |
 | **Pydantic models** | Bad data is refused where it enters | One more dependency |
 
 ## Safety rules, and what enforces them
@@ -180,6 +213,11 @@ The model never sees a value, never writes SQL, and isn't told which article the
 | The agent can't change the evidence | Databricks grants | `test_v6_the_agent_cannot_change_the_evidence` |
 | A column name can't give orders | Fixed tools that only read memory | `test_a_column_name_with_instructions_gains_nothing` |
 | The agent can't overspend | `Budget.allow`, before each call | `test_a_call_that_does_not_fit_is_never_made` |
+| A finding nobody could check is never "resolved" | `_was_checked` | `test_v3_a_table_that_cannot_be_measured_is_not_checked` |
+| Whoever starts the job can't change it | Databricks permissions | `test_v13_the_restricted_identity_cannot_change_the_job` |
+| A parameter can't change what the job does | `job.main` refuses any | `test_a_run_with_a_parameter_stops_before_any_audit` |
+| The public issue holds no value, name of a person or AI text | `write_notice` has no place for them | `test_v22_a_decision_is_published_only_as_a_known_word` |
+| No pull request can use the logins | The workflow's triggers and the GitHub environment | `test_v14_no_pull_request_can_start_the_inspection` |
 | No secret in the repo | `.gitignore` and `gitleaks` | CI, on the whole history |
 | Nothing reaches `main` unchecked | GitHub ruleset, with no exceptions | V22, a pull request that broke a rule |
 
@@ -210,6 +248,7 @@ The auditor must find the P cases and stay silent on the D cases. The rules miss
 - Someone who stole the agent's password could change or delete decisions in the queue. Delta's table history would allow a restore.
 - Only plain hashes of CPFs without punctuation are recognized, and the auditor can't tell whether the HMAC key has leaked.
 - The owner runs the measurements, because the mask must let them through. A separate measuring identity would be safer.
+- A decision made between two audits is dated to the earlier one. If the data changed in between, the finding is marked as changed, which is the safe side.
 - The legal bases in the contract are plausible examples, not legal advice.
 - Area code 23 is listed as unused by a news source, not by an official list.
 
@@ -233,3 +272,8 @@ Read in this order. After each step, try to answer the question without looking.
 14. **`agent/loop.py`** and **`agent/tools.py`**: what could a hostile column name make the agent do?
 15. **`agent/checks.py`**: what does a valid citation prove, and what doesn't it prove?
 16. **`core/comparison.py`**: why compare the agent with "flag everything"?
+17. **`core/history.py`**: how can a finding be missing from an audit and still not be resolved?
+18. **`databricks.yml`** and **`job.py`**: who runs the audit, and what can the one who starts it change?
+19. **`core/notice.py`**: which free text could have leaked into a public issue?
+
+Every `REVIEW:` point in the code, with its answer, is in [the review questions](learning/review-questions.md).

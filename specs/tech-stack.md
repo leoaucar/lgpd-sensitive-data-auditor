@@ -106,7 +106,18 @@ What we use, why, what else we considered, and the cost of the choice. Exact Pyt
 ### Databricks Asset Bundle for the job
 - **Why:** the job definition is versioned as YAML.
 - **Alternative:** create the job through the SDK.
-- **Trade-off:** needs the Databricks CLI, which isn't installed yet.
+- **Trade-off:** needs the Databricks CLI (1.32.0) and its own login.
+- **Confirmed by T10 (2026-12-22):** a wheel task runs on the Free Edition as the owner, and an identity with `CAN MANAGE RUN` can start it but not change it.
+
+### `hatchling` (build tool)
+- **Why:** it can put the contracts, policy and SQL inside the wheel, which the job needs because it has no repo.
+- **Alternative:** `uv_build`, used until then. Simpler, but it only packs `src/`.
+- **Trade-off:** one small build script, which also writes the commit into the wheel.
+
+### Workload Identity Federation (Google login from GitHub)
+- **Why:** no stored key. Google accepts only one workflow, on `main` of one repo.
+- **Alternative:** a service account key as a GitHub secret. Easier, but it works from anywhere until someone revokes it.
+- **Trade-off:** more setup. **Confirmed by T10:** Gemini accepts this login directly, with one permission.
 
 ## Not in the MVP
 
