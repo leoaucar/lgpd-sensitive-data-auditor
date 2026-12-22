@@ -624,5 +624,5 @@ The job has no repo, so the wheel carries the contracts, the policy, the SQL and
 | `.github/workflows/ci.yml` | The four checks that run on every pull request |
 | `.github/workflows/inspection.yml` | The weekly inspection. For now it only starts by hand |
 | `databricks.yml` | The weekly job: what runs, with which packages, and who may start it |
-| `job-requirements.txt` | The exact package versions for that job, taken from `uv.lock` |
+| `deploy/job-requirements.txt` | The exact package versions for that job, taken from `uv.lock` |
 | `pyproject.toml`, `uv.lock` | Settings of the tools, and the exact version of every package |

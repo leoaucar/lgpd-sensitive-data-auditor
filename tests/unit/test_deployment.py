@@ -53,7 +53,7 @@ def test_the_wheel_names_its_commit_and_holds_nothing_else(wheel: zipfile.ZipFil
 def test_the_job_installs_the_locked_versions() -> None:
     command = "uv export --no-dev --no-hashes --no-emit-project --no-annotate --no-header --frozen"
     done = subprocess.run(command.split(), cwd=ROOT, capture_output=True, text=True, check=True)
-    lines = (ROOT / "job-requirements.txt").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "deploy" / "job-requirements.txt").read_text(encoding="utf-8").splitlines()
     assert [line for line in lines if not line.startswith("#")] == done.stdout.splitlines()
 
 

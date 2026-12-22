@@ -8,8 +8,7 @@ variables:
 
 # The wheel has the contracts, policy and SQL inside, so only the package list is uploaded with it.
 sync:
-  exclude: ["**"]
-  include: [job-requirements.txt]
+  paths: [deploy]
 
 artifacts:
   auditor:
@@ -44,7 +43,7 @@ resources:
             environment_version: "4" # Python 3.12
             dependencies:
               - ./dist/*.whl
-              - -r ${workspace.file_path}/job-requirements.txt
+              - -r ./deploy/job-requirements.txt
 
 targets:
   demo:

@@ -24,7 +24,7 @@ One workflow with four steps: start the job and wait, explain, compare, tell peo
 | `adapters/databricks/job.py` | new | Starts the job, waits and reads how it ended |
 | `adapters/github/issues.py` | new | Finds or opens the issue |
 | `sql/audit/tables.sql` | changed | Adds `audit.run_findings` |
-| `databricks.yml`, `job-requirements.txt` | new | The job, as an Asset Bundle, and its exact package versions |
+| `databricks.yml`, `deploy/job-requirements.txt` | new | The job, as an Asset Bundle, and its exact package versions |
 | `job.py`, `scripts/build_hook.py` | new | What the job runs, and the commit written into the wheel |
 | `.github/workflows/inspection.yml` | new | The weekly run |
 | `cli.py` | changed | `changes`, `explain --missing`, `inspect` (starts the job and waits), `notify` (opens the issue) and `deploy` (creates or updates the job) |
