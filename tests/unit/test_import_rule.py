@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-FORBIDDEN = ("databricks", "google.cloud")
+FORBIDDEN = ("databricks", "google.cloud", "google.genai")
 ADAPTERS = "src/auditor/adapters/"
 # REVIEW: every exception must also be named in the spec's plan.md.
 EXCEPTIONS = {"src/auditor/ingest/upload.py", "scripts/platform_check.py"}
@@ -50,6 +50,8 @@ def test_only_adapters_import_platform_code() -> None:
         "from databricks.sdk import WorkspaceClient",
         "from google.cloud import storage",
         "from google import cloud",
+        "from google import genai",
+        "from google.genai import types",
         "def f():\n    import databricks",
     ],
 )

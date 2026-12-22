@@ -129,7 +129,7 @@ def load(seed: int, people: int, folder: Path, source: str) -> dict[str, int]:
         if not path.is_file():
             raise FileNotFoundError(f"{path} doesn't exist. Run `auditor generate` first.")
 
-    settings = load_settings(google=source == "bucket")
+    settings = load_settings(google=source == "bucket", bucket=source == "bucket")
     if source == "bucket":
         check_google_login(settings.google_project)
     client = owner_client(settings)

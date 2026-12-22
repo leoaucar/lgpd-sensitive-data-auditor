@@ -138,6 +138,21 @@ def test_google_settings_are_only_needed_for_the_bucket(
         load_settings(google=True, env_file=file)
 
 
+def test_gemini_needs_the_project_but_no_bucket(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "environ", {})
+    file = tmp_path / "test.env"
+    names = ["DATABRICKS_HOST", "DATABRICKS_WAREHOUSE_ID", "GOOGLE_CLOUD_PROJECT"]
+    names += ["RESTRICTED_CLIENT_ID", "RESTRICTED_CLIENT_SECRET"]
+    file.write_text("".join(f"{name}=x\n" for name in names), encoding="utf-8")
+    settings = load_settings(google=True, env_file=file)
+    assert (settings.google_project, settings.bucket) == ("x", "")
+    assert settings.gemini_model == "gemini-3.5-flash-lite"
+    with pytest.raises(ConfigError, match="GCS_BUCKET is missing"):
+        load_settings(google=True, bucket=True, env_file=file)
+
+
 def test_a_google_login_of_another_project_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

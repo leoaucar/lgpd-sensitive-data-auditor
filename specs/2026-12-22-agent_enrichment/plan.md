@@ -106,7 +106,7 @@ sql/audit/    agent.sql
 - The SDK's own retries and automatic function calling are switched off. Otherwise calls would happen that the budget can't see.
 - **When the limit is reached,** the run stops and is recorded as `incomplete`. What was already accepted is saved, and the rest is listed as not explained.
 - **Estimate:** 10 conversations of about 3 calls and 2,500 tokens, so around 80,000 tokens in. This is a guess until the first run.
-- **To confirm in T8:** the docs don't say whether the token count includes the tool descriptions. If it doesn't, we add their text to what is counted.
+- **Confirmed in T8:** Google's count leaves out the tools' parameters, so the tools' full text is counted instead. This counts too much, never too little, for the tools.
 
 ## The model
 

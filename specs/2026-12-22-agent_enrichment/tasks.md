@@ -34,12 +34,12 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 
 **Covers:** R3, R6, R9, R11. No call uses the demo's findings yet.
 
-- [ ] Add `google-genai` and extend the import-rule test, first showing that it fails.
-- [ ] Separate the Google project and bucket settings.
-- [ ] Write the `LLMClient` and `LLMChat` interfaces, and the scripted fake for tests.
-- [ ] Write the tools, the checks and the budget, with tests first.
-- [ ] Write the Vertex adapter, with retries and automatic function calling off.
-- [ ] Confirm with one small real call whether the token count includes the tool descriptions, and record it.
+- [x] Add `google-genai` and extend the import-rule test, first showing that it fails.
+- [x] Separate the Google project and bucket settings.
+- [x] Write the `LLMClient` and `LLMChat` interfaces, and the scripted fake for tests.
+- [x] Write the tools, the checks and the budget, with tests first.
+- [x] Write the Vertex adapter, with retries and automatic function calling off.
+- [x] Confirm with one small real call whether the token count includes the tool descriptions, and record it.
 
 **Done when:** every rejection reason has a test, a hostile column name gains nothing, and a scripted agent that never stops is stopped by the budget and by the step limit.
 

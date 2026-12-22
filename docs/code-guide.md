@@ -37,7 +37,7 @@ The entry point. `uv run auditor ...` calls `main`.
 |---|---|
 | `ConfigError` | A missing or unsafe setting. The message names the setting, never its value |
 | `Settings` | Where to connect. Frozen, and the secret is hidden when the object is printed |
-| `load_settings` | Reads `.env`. Its values win over the shell, so a work login can't be used by accident |
+| `load_settings` | Reads `.env`. Google's project and bucket are only required when asked for. Its values win over the shell, so a work login can't be used by accident |
 | `required` | Inside `load_settings`: returns one setting, or stops and names it |
 | `check_google_login` | Stops unless the Google login belongs to this project |
 
@@ -82,13 +82,15 @@ Reads a YAML contract and refuses it if anything is wrong.
 | `TableProfile` | Measurements of one table in one run |
 | `Finding` | One problem, with its contract entry, LGPD article and evidence |
 | `Finding._has_one_kind_of_evidence` | Refuses a finding with no evidence, or with two kinds |
+| `ToolSpec`, `ToolCall`, `ToolResult` | A tool offered to the agent, a call it asked for, and the answer it got |
+| `LLMStep` | One reply of the model, with the tokens it used |
 | `UpsertResult` | How many findings a save added and how many it refreshed |
 
 **Worth knowing:** `ColumnProfile` has no field for a sample, a minimum or a maximum. The safest way not to leak a value is to have nowhere to put it.
 
-### `ports.py`: what the auditor needs from a platform
+### `ports.py`: what the auditor needs from outside
 
-Four interfaces, written as `Protocol` classes. The Databricks adapters implement them.
+Six interfaces, written as `Protocol` classes. The Databricks and Gemini adapters implement them.
 
 | Interface | Method | What it must provide |
 |---|---|---|
@@ -96,6 +98,10 @@ Four interfaces, written as `Protocol` classes. The Databricks adapters implemen
 | `ProtectionChecker` | `get_protection` | The tags and mask of each column |
 | `Profiler` | `profile_table` | Measurements, taken inside the platform |
 | `FindingSink` | `upsert` | Saving findings without touching human decisions |
+| `LLMClient` | `start_chat` | A language model that can call tools |
+| `LLMChat` | `count_next`, `send` | One conversation, with a token count before each message |
+
+`LLMFailed` is a failed call to the model, reduced to the kind of error.
 
 ### `detectors.py`: what counts as a CPF, a phone or a plain hash
 
@@ -179,6 +185,48 @@ Both numbers end in check digits computed from the others, so a typo can be noti
 ## Agent: `src/auditor/agent/`
 
 Being built, in the spec `agent_enrichment`. No command uses it yet.
+
+### `loop.py`: the conversation
+
+| Name | What it does |
+|---|---|
+| `converse` | Asks the model, runs the tools it wants and sends the answers back, until something is accepted, it stops asking or a limit is reached |
+
+### `tools.py`: everything the agent can do
+
+| Name | What it does |
+|---|---|
+| `TableArgs`, `ColumnArgs`, `SearchArgs` | The arguments each reading tool accepts. The model sees them as a JSON schema |
+| `Toolbox` | The tools of one conversation, with what was accepted and rejected in it |
+| `Toolbox.run` | Runs one call. A wrong one gets an error as its answer, and does nothing |
+| `Toolbox._list_columns`, `Toolbox._describe` | A table's columns, with their tags and masks |
+| `Toolbox._get_profile` | One column's measurements, with their ID |
+| `Toolbox._search_policy` | Searches the policy and remembers the results, because only those can be cited |
+| `Toolbox._submit` | Checks a suggestion, and keeps it or says why not |
+
+**Worth knowing:** the tools only read what the audit recorded, already in memory. Nothing the model writes ever becomes part of a query.
+
+### `checks.py`: what may be saved
+
+| Name | What it does |
+|---|---|
+| `Item` | One finding to explain, or one undeclared column to look at |
+| `Snapshot` | What one audit recorded |
+| `Snapshot.has_column` | Whether the audit saw a column |
+| `Snapshot.evidence_id` | The measurement behind an item, or the audit run if it has none |
+| `Suggestion` | What the agent wants to save, with a limit on every text |
+| `Reason` | Why a suggestion was rejected |
+| `check` | Returns the suggestion, or the first reason to reject it |
+
+### `budget.py`: when it must stop
+
+| Name | What it does |
+|---|---|
+| `Budget` | What one run has used so far |
+| `Budget.allow` | Refuses a call that doesn't fit, before it is made |
+| `Budget.charge` | Records what a call used |
+| `LimitReached` | The next call doesn't fit |
+| `ask` | Counts, checks, sends and records. A failed call is charged at its maximum |
 
 ### `policy.py`: the policy it can cite, and the search
 
@@ -333,6 +381,19 @@ The one module in the package, outside the adapters, that may import platform co
 
 ---
 
+## Gemini: `src/auditor/adapters/vertex/llm.py`
+
+| Name | What it does |
+|---|---|
+| `VertexClient`, `VertexClient.start_chat` | Connects to Gemini with the SDK's own retries switched off, and begins a conversation |
+| `VertexChat` | One conversation, kept exactly as Gemini sent it, because it checks its own signatures |
+| `VertexChat.count_next` | At least how many tokens the next call takes in |
+| `VertexChat.send` | Sends a message. Automatic function calling is off, so our code decides what runs |
+| `VertexChat._content` | Turns a question or the tools' answers into Gemini's format |
+| `_failed` | Reduces any error to its kind |
+
+---
+
 ## SQL files: `sql/`
 
 Each data table has two files. `*.create.sql` runs once, when the table doesn't exist, and sets its tags and masks. `*.load.sql` runs on every load and only replaces or adds rows.
@@ -396,12 +457,14 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
 | `unit/test_policy.py` | Every cited article has its text, and thirteen questions find the right provision |
+| `unit/test_agent.py` | The tools, each reason to reject, a hostile column name, and every limit |
+| `unit/test_vertex_adapter.py` | No hidden calls to Gemini, no message in an error, and replies sent back unchanged |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
 | `integration/test_review_queue.py` | Two audits in a row: no duplicates, a decision survives, and every finding can be traced |
 
-`detector_cases.py` holds the detector cases that the unit and the integration tests share. `integration/conftest.py` holds the logins.
+`detector_cases.py` holds the detector cases that the unit and the integration tests share. `scripted_llm.py` is a fake model that follows a script, with a small invented library database. `integration/conftest.py` holds the logins.
 
 ## Other files
 

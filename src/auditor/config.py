@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = "lgpd_demo_synthetic"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 
 class ConfigError(Exception):
@@ -25,12 +26,15 @@ class Settings:
     restricted_client_secret: str = field(repr=False)
     google_project: str
     bucket: str
+    gemini_model: str = GEMINI_MODEL
 
 
-def load_settings(*, google: bool, env_file: Path = ROOT / ".env") -> Settings:
+def load_settings(
+    *, google: bool, bucket: bool = False, env_file: Path = ROOT / ".env"
+) -> Settings:
     """Read `.env`, or raise a ConfigError naming what is missing.
 
-    The Google settings are only needed to load through the bucket.
+    The Google project is needed for Gemini and for the bucket, and the bucket only to load.
     """
     # REVIEW: override=True makes .env win over the shell, so a work login can't leak in.
     load_dotenv(env_file, override=True)
@@ -47,7 +51,9 @@ def load_settings(*, google: bool, env_file: Path = ROOT / ".env") -> Settings:
         restricted_client_id=required("RESTRICTED_CLIENT_ID"),
         restricted_client_secret=required("RESTRICTED_CLIENT_SECRET"),
         google_project=required("GOOGLE_CLOUD_PROJECT") if google else "",
-        bucket=required("GCS_BUCKET") if google else "",
+        bucket=required("GCS_BUCKET") if bucket else "",
+        # REVIEW: only this setting can choose a more expensive model. Nothing switches by itself.
+        gemini_model=os.environ.get("GEMINI_MODEL") or GEMINI_MODEL,
     )
 
 
