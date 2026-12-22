@@ -47,11 +47,11 @@ Do them in order, one at a time. Each ends with its checks from `validation.md` 
 - [x] Write the job, `auditor inspect` and the workflow, without a schedule.
 - [x] Create the real job, and run V12 and V13 on it.
 - [ ] Repeat V12 once Databricks' audit log has caught up.
-- [ ] Stop: the owner approves the pull request that puts the workflow on `main`.
-- [ ] Start one run by hand, repeat it, and run it once with a broken Google login.
-- [ ] Switch on the schedule, once the owner confirms the spend cap.
-- [ ] Update both READMEs, the architecture, the code guide and `tech-stack.md`. Write `docs/learning/day2.md`.
-- [ ] Give the owner every `REVIEW:` point of the project, this spec's first: the question, an explanation, and a link to the code that implements it.
+- [x] Stop: the owner approves the pull request that puts the workflow on `main`.
+- [x] Start one run by hand, repeat it, and run it once with a broken Google login.
+- [x] Switch on the schedule, once the owner confirms the spend cap.
+- [x] Update both READMEs, the architecture, the code guide and `tech-stack.md`. Write `docs/learning/day2.md`.
+- [x] Give the owner every `REVIEW:` point of the project, this spec's first: the question, an explanation, and a link to the code that implements it.
 
 **Done when:** every check in `validation.md` has been run and recorded.
 

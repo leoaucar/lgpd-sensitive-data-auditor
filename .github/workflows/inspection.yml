@@ -3,6 +3,9 @@ name: Weekly inspection
 # REVIEW: never add `pull_request` here. Code from a stranger must not run next to these logins.
 on:
   workflow_dispatch:
+  schedule:
+    # Mondays at 10:07 UTC, which is 07:07 in Brasília. On the hour, GitHub is often late.
+    - cron: "7 10 * * 1"
 
 permissions: {}
 

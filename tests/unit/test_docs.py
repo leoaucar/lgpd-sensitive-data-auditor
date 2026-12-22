@@ -2,6 +2,7 @@
 
 import ast
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GUIDE = (ROOT / "docs" / "code-guide.md").read_text(encoding="utf-8")
 READMES = ["README.en.md", "README.pt.md"]
 PAGES = ["README.md", *READMES, "DATA_NOTICE.md", "docs/architecture.md", "docs/code-guide.md"]
-PAGES += ["docs/learning/day1.md"]
+PAGES += [f"docs/learning/{name}.md" for name in ("day1", "day2", "review-questions")]
 
 
 def defined_names(path: Path) -> set[str]:
@@ -40,6 +41,22 @@ def test_links_between_files_work(page: str) -> None:
     targets = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", text) + re.findall(r'src="([^"]+)"', text)
     local = [target for target in targets if not target.startswith("http")]
     assert [t for t in local if not (ROOT / page).parent.joinpath(t).exists()] == []
+
+
+def test_every_review_point_has_a_question_that_links_to_it() -> None:
+    """The links hold line numbers, so this fails when code above a point moves it."""
+    page = ROOT / "docs" / "learning" / "review-questions.md"
+    links = re.findall(r"\]\(\.\./\.\./([^)#]+)#L(\d+)\)", page.read_text(encoding="utf-8"))
+    done = subprocess.run(
+        ["git", "grep", "-nE", "(#|--) REVIEW:", "--", ".", ":!tests", ":!*.md"],
+        cwd=ROOT,
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    )
+    marked = [tuple(line.split(":", 2)[:2]) for line in done.stdout.splitlines()]
+    assert len(marked) > 50
+    assert sorted(links) == sorted(marked)
 
 
 def test_both_readmes_have_the_same_commands_links_and_scores() -> None:

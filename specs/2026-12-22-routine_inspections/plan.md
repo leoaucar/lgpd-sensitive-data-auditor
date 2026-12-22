@@ -138,7 +138,7 @@ The workflow's schedule is switched on only after the owner confirms the spend c
 
 ## Workflow safety
 
-- Triggers: `schedule` (Mondays at 07:00, `America/Sao_Paulo`) and `workflow_dispatch`. Never `pull_request`.
+- Triggers: `schedule` (Mondays at 10:07 UTC, which is 07:07 in Brasília) and `workflow_dispatch`. Never `pull_request`.
 - The Databricks secret sits in a GitHub environment that only `main` can use.
 - Permissions: `contents: read`, `id-token: write`, `issues: write`. Actions are pinned to a commit.
 - If any step fails, the last step still opens the issue, and the workflow ends as failed (R13).

@@ -58,7 +58,7 @@ def audits(owner: SqlRunner, restricted: SqlRunner, restored: None) -> Iterator[
     )
     assert is_planted == 0, "the demo isn't in its starting state, so it could not be restored"
     undo: list[Callable[[], object]] = [
-        lambda: owner.run(f"{COLUMN} sexo SET TAGS ('lgpd_class' = 'quasi_identificador')", "undo"),
+        lambda: owner.run(f"{COLUMN} cep SET TAGS ('lgpd_class' = 'quasi_identificador')", "undo"),
         lambda: owner.run(f"{COLUMN} deficiencia UNSET TAGS ('lgpd_class')", "undo"),
         lambda: owner.run(f"{COLUMN} deficiencia DROP MASK", "undo"),
         lambda: owner.run(f"DROP VIEW IF EXISTS {CONTACT}", "undo"),
@@ -78,7 +78,8 @@ def audits(owner: SqlRunner, restricted: SqlRunner, restored: None) -> Iterator[
         # Fix one problem, plant another, and make the test table impossible to measure.
         owner.run(f"{COLUMN} deficiencia SET TAGS ('lgpd_class' = 'sensivel')", "fix the tag")
         owner.run(f"{COLUMN} deficiencia SET MASK audit.mask_text", "fix the mask")
-        owner.run(f"{COLUMN} sexo UNSET TAGS ('lgpd_class')", "plant a problem")
+        # `cep` never had a finding. `sexo` had one in a real inspection, so it would be reopened.
+        owner.run(f"{COLUMN} cep UNSET TAGS ('lgpd_class')", "plant a problem")
         set_contact(owner, "CAST(concat('x', n) AS INT)")
         audit()
         second = read_changes(restricted)
@@ -104,10 +105,10 @@ def audits(owner: SqlRunner, restricted: SqlRunner, restored: None) -> Iterator[
         left = owner.run(
             "SELECT column_name, tag_value FROM information_schema.column_tags "
             "WHERE schema_name = 'silver' AND table_name = 'pessoas' "
-            "AND column_name IN ('sexo', 'deficiencia')",
+            "AND column_name IN ('cep', 'deficiencia')",
             "check the tags",
         )
-        assert left == [["sexo", "quasi_identificador"]]
+        assert left == [["cep", "quasi_identificador"]]
 
 
 def find(changes: Changes, column: str) -> Change:
@@ -117,7 +118,7 @@ def find(changes: Changes, column: str) -> Change:
 
 def others(changes: Changes) -> list[Change]:
     """The planted problems of the demo that this test doesn't touch."""
-    return [c for c in changes.findings if c.key.column not in ("contato", "deficiencia", "sexo")]
+    return [c for c in changes.findings if c.key.column not in ("contato", "deficiencia", "cep")]
 
 
 def test_v5_the_first_recorded_run_calls_nothing_old_new(audits: ThreeAudits) -> None:
@@ -129,7 +130,7 @@ def test_v5_the_first_recorded_run_calls_nothing_old_new(audits: ThreeAudits) ->
 def test_v5_one_is_resolved_one_is_new_and_the_rest_are_open(audits: ThreeAudits) -> None:
     assert find(audits.second, "deficiencia").state == State.RESOLVED
     planted = [c.key.column for c in audits.second.findings if c.state == State.NEW]
-    assert planted == ["sexo"]
+    assert planted == ["cep"]
     assert len(others(audits.second)) == 6
     assert {c.state for c in others(audits.second)} == {State.OPEN}
 
@@ -137,7 +138,7 @@ def test_v5_one_is_resolved_one_is_new_and_the_rest_are_open(audits: ThreeAudits
 def test_v5_undoing_the_fix_reopens_it_with_its_decision(audits: ThreeAudits) -> None:
     back = find(audits.third, "deficiencia")
     assert (back.state, back.status, back.changed) == (State.REOPENED, "rejected", False)
-    assert find(audits.third, "sexo").state == State.RESOLVED
+    assert find(audits.third, "cep").state == State.RESOLVED
     note = ["rejected", "pessoa de teste", "decisão de teste"]
     assert audits.decisions == [["contato", *note], ["deficiencia", *note]]
 

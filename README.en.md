@@ -25,7 +25,7 @@ This project compares a Databricks lakehouse with its **data contract** and Braz
 | **Data foundation** | Synthetic lakehouse, data contract, access rules, CI | ✅ Built |
 | **Deterministic audit** | Measurements, rules, review queue and a measured score | ✅ Built |
 | **AI agent** | Written explanations and proposed fixes, with no access to personal data | ✅ Built |
-| **Routine inspections** | A weekly run that shows what is new, open or resolved | 🔜 Next |
+| **Routine inspections** | A weekly run that shows what is new, open or resolved | ✅ Built |
 
 The [roadmap](specs/roadmap.md) has the details.
 
@@ -47,6 +47,15 @@ flowchart LR
 The auditor counts inside Databricks and never brings a value out. Rules then compare the counts with the contract. This part uses no AI, and works without it.
 
 An **AI agent** (Gemini) then explains each finding in Portuguese, cites the policy and proposes a fix. It also looks at the columns that nobody declared and no rule recognized. It sees names, tags and counts, never a value, and code checks everything it writes before saving it.
+
+### Every week, without anyone starting it
+
+```mermaid
+flowchart LR
+  GH["GitHub Actions<br/>every Monday"] --> J["Databricks job<br/>audit"] --> E["AI agent<br/>explains what is new"] --> C["Compare with<br/>earlier audits"] --> I["GitHub Issue<br/>only if needed"]
+```
+
+Each finding is **new**, **open**, **reopened**, **resolved** or **not checked**. An issue opens only when a person is needed: something new, something that came back, a decision that no longer fits the data, or a run that failed. [Here is one](https://github.com/leoaucar/lgpd-sensitive-data-auditor/issues/6), from a problem planted as a test.
 
 ## Can it be trusted? Eight traps and three decoys
 
@@ -103,6 +112,8 @@ So the rules find the problems, the agent drafts the text, and a person decides.
 - **Measurements can't leak data either.** Their model has no field for a raw value.
 - **Human work survives.** Reloading keeps the tags and masks that people have added, and a new audit never changes their decisions.
 - **"Not checked" is never "clean".** If a table can't be measured, the report says so.
+- **A decision covers only what the person saw.** If a rejected finding later holds another kind of data, it is marked and an issue opens.
+- **GitHub never gets the owner's login.** It holds one Databricks secret, for an identity that can start the weekly audit but not change it. Google needs no stored key.
 - **No invented number belongs to a real person.** Every 11-digit number is checked, not only the CPFs.
 
 ## Try it
@@ -139,6 +150,7 @@ This generates the data, builds every layer, audits it and writes the report, in
 | `uv run auditor changes` | Shows what is new, still open, resolved or back since the audits before |
 | `uv run auditor evaluate` | Scores the latest audit and writes `eval/reports/day1.md` |
 | `uv run auditor explain --runs 3` | Lets the AI agent explain the latest audit, three times. Needs Google Cloud |
+| `uv run auditor explain --missing` | Explains only the findings that have no explanation yet |
 | `uv run auditor compare` | Scores the rules and the three agent runs, and writes `eval/reports/day2.md` |
 | `uv run auditor reset` | Removes the tables again, including the queue and its decisions |
 
@@ -176,6 +188,24 @@ Then run `uv run auditor day1`.
 
 </details>
 
+<details>
+<summary>Running it every week</summary>
+
+This needs the [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install) and one `databricks auth login`. Then create the job, and start it once:
+
+```bash
+uv run auditor deploy
+uv run auditor inspect
+```
+
+The workflow is in [`inspection.yml`](.github/workflows/inspection.yml). It needs a GitHub environment called `inspection`, and a Google login rule for your own repo. The [architecture page](docs/architecture.md#the-weekly-inspection) explains both.
+
+</details>
+
+## Deciding on a finding
+
+Change `status` in `gold.review_queue` to `accepted` or `rejected`, and add your name and a note if you like. Only the status appears in the public issue. If a finding is marked as changed and your answer is still the same, set it to `pending`, wait for the next audit, and decide again.
+
 ## Limitations
 
 - **It finds what it has a detector for:** CPFs, phones, plain hashes of CPFs and small groups. Other undeclared columns are listed in the report for a person to check.
@@ -183,7 +213,7 @@ Then run `uv run auditor day1`.
 - **The measurements run with the owner's login,** because they must see through the masks. A separate identity that can only read would be safer.
 - **AI text can be wrong.** The checks prove that a citation exists and was looked up, not that it fits. Every text needs a person.
 - **The agent's identity can write to the whole review queue.** Databricks can't limit that to some columns, so only our code keeps it away from human decisions. A separate table for its suggestions would be safer.
-- **It runs by hand.** Nothing is scheduled yet.
+- **A week with no run is silent.** GitHub turns off schedules after 60 days without activity in the repo, and then nothing opens an issue. Check the date of the last run on the Actions page.
 - **The legal part is illustrative.** Art. 13, paragraph 4 of the LGPD defines pseudonymization for public health studies, and is used here by analogy.
 
 ## Built with

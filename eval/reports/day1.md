@@ -4,8 +4,8 @@
 
 Written by `uv run auditor evaluate`. Don't edit it by hand.
 
-- **Run:** `71bec9c9593949d6b7a3210ce5df80b2`, 2026-12-22 14:58 UTC, `completed`
-- **Code version:** `e91e6e8616fe82f5e632d5744d158f9516a9423c`
+- **Run:** `6a9926afe33c4fe3a96db810a447798e`, 2026-12-22 18:49 UTC, `completed`
+- **Code version:** `c38b0109d75ac1ca3b587daecb8f269b3a7e6e3b`
 - **Precision:** 7/7 (100.0%) of the findings are correct
 - **Recall:** 7/8 (87.5%) of the planted problems were found
 

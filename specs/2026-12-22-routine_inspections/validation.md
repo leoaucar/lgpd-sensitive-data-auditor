@@ -26,22 +26,22 @@ The manual checks on GitHub need the workflow on `main`.
 | V8 | R3b | The mark goes away after a person decides again | Unit | Pass |
 | V9 | R4 | An agent finding is listed apart and is never called resolved | Unit | Pass |
 | V10 | R5 | The counts of two made-up runs are correct, side by side | Unit | Pass, also on Databricks. A run from before this spec shows "findings not recorded" (see Deviations) |
-| V11 | R6 | Two runs started together don't overlap | Manual | not run |
-| V12 | R7 | The job finishes with no browser and runs as the owner, even when the restricted identity started it | Integration | Pass, one part pending. On 2026-12-22 `auditor inspect`, signed in as the restricted identity, ran the job in 1m39s with no browser. It ran as the owner, with the deployed commit and the same 7 findings. Still to confirm in Databricks' audit log, which is about an hour behind: who started it |
+| V11 | R6 | Two runs started together don't overlap | Manual | Pass. Two inspections started 3 seconds apart: the second waited, and began 8 seconds after the first ended |
+| V12 | R7 | The job finishes with no browser and runs as the owner, even when the restricted identity started it | Integration | Pass, one part pending. On 2026-12-22 `auditor inspect`, signed in as the restricted identity, ran the job in 1m39s with no browser. It ran as the owner, with the deployed commit and the same 7 findings. Still to confirm in Databricks' audit log, which was about 80 minutes behind at the last try: who started it |
 | V13 | R7 | The restricted identity is refused when it edits the job, its identity or its permissions | Integration | Pass. Refused: editing the job, changing who it runs as, raising its own permission, reading or writing the job's settings. A run with a parameter stopped before any audit |
-| V14 | R8 | The workflow has no `pull_request` trigger, the secret is limited to `main`, and no Google key is stored | Unit and manual | not run |
+| V14 | R8 | The workflow has no `pull_request` trigger, the secret is limited to `main`, and no Google key is stored | Unit and manual | Pass. The secrets are in an environment that only `main` can use, and Google's rule was read back: this repo, `main` and this workflow file |
 | V15 | R8 | A stored Google key is still refused by `check_google_login` | Unit | Pass |
 | V16 | R9 | `explain --missing` takes only unexplained rule findings, and no undeclared column | Unit | Pass |
-| V17 | R9 | With the Google login broken, the inspection finishes and says that the agent failed | Manual | not run |
+| V17 | R9 | With the Google login broken, the inspection finishes and says that the agent failed | Manual | Pass. With a wrong login address, the audit finished, issue #7 says that the agent failed, and the workflow ended as failed |
 | V18 | R10 | With nothing to explain, no Gemini client is created. The spec 3 limits still pass | Unit | Pass, also on the real queue: nothing to explain, and no model called |
 | V19 | R10 | The Google spend cap exists, and the plan says what was tested about it | Manual, owner | Pass. The owner created the cap and confirmed it on 2026-12-22. Not checked by the agent, which has no access to billing |
 | V20 | R11 | New, reopened, changed or failed opens one issue. Only open and resolved ones open none | Unit | Pass |
-| V21 | R11 | Repeating a run on GitHub opens no second issue | Manual | not run |
+| V21 | R11 | Repeating a run on GitHub opens no second issue | Manual | Pass. A planted problem opened issue #6. The next inspection found the same problem and opened none |
 | V22 | R12 | The issue holds no CPF, error message, AI text, name of a person or decision note. A hostile column name can't add Markdown or a mention | Unit | Pass |
-| V23 | R12 | A real issue is searched for every generated CPF, and none is found | Manual | not run |
-| V24 | R13 | A job that fails, or never starts, gives an issue and a failed workflow | Unit and manual | not run |
-| V25 | R14 | All existing tests pass, and an audit still gives 7 findings, precision 7/7 and recall 7/8 | Unit and integration | T11 part, pass: 350 unit tests and 31 on Databricks. A real audit gives 7 findings, 7/7 and 7/8. `test_lakehouse.py` not run. To repeat after T12 |
-| V26 | R15 | The guide covers all new code, both READMEs match, and the learning notes exist | Unit and manual | not run |
+| V23 | R12 | A real issue is searched for every generated CPF, and none is found | Manual | Pass. Issue #6 searched for all 10,000 CPFs: none found. The same search finds one that is added on purpose |
+| V24 | R13 | A job that fails, or never starts, gives an issue and a failed workflow | Unit and manual | Pass in unit tests for a job that fails, never starts or never ends. On GitHub, a failed step (V17) opened an issue and failed the workflow. A job that fails wasn't tried on GitHub |
+| V25 | R14 | All existing tests pass, and an audit still gives 7 findings, precision 7/7 and recall 7/8 | Unit and integration | T11 part, pass: 350 unit tests and 31 on Databricks. A real audit gives 7 findings, 7/7 and 7/8. `test_lakehouse.py` not run. After T12, pass: 413 unit tests, and the same 31 on Databricks once one test was corrected (see Deviations). The score is the same: 7/7 and 7/8 |
+| V26 | R15 | The guide covers all new code, both READMEs match, and the learning notes exist | Unit and manual | Pass. `test_docs.py` checks that the guide names all code, that both READMEs share commands, links and scores, and that each of the 70 `REVIEW:` points has a question linking to its line. `day2.md` was written |
 
 ## Answers from T10
 
@@ -74,3 +74,18 @@ Three consequences for T12:
 - **All tests that audit now restore the demo.** Before, their runs stayed in the history, and `auditor changes` would have compared real runs with test ones.
 - **`creator_user_name` isn't who started a run (T12).** The first version of V12 failed because of it: Databricks fills it with the owner of the job. The check now reads the audit log.
 - **The package list wasn't being uploaded (T12).** In `databricks.yml`, `sync.exclude` wins over `sync.include`. A dry run showed it before anything was created. The file now has its own folder, `deploy/`.
+- **The planted `sexo` finding stays in the queue**, as resolved. The auditor never deletes a row, and that inspection was a real one.
+- **A test assumed that `sexo` had never had a finding (T12).** After inspection 2, `test_v5` failed: the auditor called `sexo` reopened, which was right. The test now plants its problem in `cep`. All 7 tests of that file passed afterwards.
+- **V12 was run once at the same time as an inspection** and failed, because it expects no new audit while it runs. Alone, it passes.
+
+## Inspections on GitHub (2026-12-22)
+
+| Run | What was different | Agent | Issue | Ended as |
+|---|---|---|---|---|
+| 1 | Nothing | Nothing to explain, no model called | None | Success |
+| 2 | One problem planted | Explained 1 of 1 | #6, one new finding | Success |
+| 3 | Started together with run 2 | Nothing to explain | None | Success |
+| 4 | Problem undone, Google login broken, one explanation removed | Failed, 0 of 1 | #7, agent failed | Failure, as expected |
+| 5 | Login fixed | Explained 1 of 1 | None | Success |
+
+Each took under two minutes. The two explanations used 7,321 tokens in and 554 out, about $0.004.

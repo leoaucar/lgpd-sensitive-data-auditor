@@ -618,12 +618,12 @@ The job has no repo, so the wheel carries the contracts, the policy, the SQL and
 | `eval/reports/day1.md` | The latest score, written by `auditor evaluate` |
 | `eval/reports/day2.md` | The rules next to three agent runs, written by `auditor compare` |
 | `README.md`, `README.en.md`, `README.pt.md` | A short landing page, and the full text in two languages |
-| `docs/learning/` | What was learned each day, with interview questions |
+| `docs/learning/` | What was learned each day, with interview questions, and every review point of the code with its answer |
 | `specs/` | What was asked, how it was planned and the result of every check |
 | `DATA_NOTICE.md` | Why the data can't be real |
 | `AGENTS.md` | Rules for AI coding agents working on this repo |
 | `.github/workflows/ci.yml` | The four checks that run on every pull request |
-| `.github/workflows/inspection.yml` | The weekly inspection. For now it only starts by hand |
+| `.github/workflows/inspection.yml` | The weekly inspection, on Mondays or by hand |
 | `databricks.yml` | The weekly job: what runs, with which packages, and who may start it |
 | `deploy/job-requirements.txt` | The exact package versions for that job, taken from `uv.lock` |
 | `pyproject.toml`, `uv.lock` | Settings of the tools, and the exact version of every package |
