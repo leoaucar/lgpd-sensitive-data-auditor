@@ -7,7 +7,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]
+_REPO = Path(__file__).resolve().parents[2]
+# Installed from a wheel there is no repo, and the contracts, policy and SQL are inside the package.
+_PACKED = Path(__file__).resolve().parent / "_repo"
+ROOT = _PACKED if _PACKED.is_dir() else _REPO
 CATALOG = "lgpd_demo_synthetic"
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 
@@ -59,8 +62,12 @@ def load_settings(
 
 def check_google_login(project: str) -> None:
     """Stop unless the Google login in CLOUDSDK_CONFIG belongs to this project."""
-    if os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
-        raise ConfigError("GOOGLE_APPLICATION_CREDENTIALS would replace this project's login")
+    if file := os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
+        # REVIEW: only GitHub's short-lived login is accepted here. A stored key is refused, even
+        # one of this project, because it would keep working after it leaked.
+        if not _is_github_login(Path(file)):
+            raise ConfigError("GOOGLE_APPLICATION_CREDENTIALS would replace this project's login")
+        return
     folder = os.environ.get("CLOUDSDK_CONFIG")
     if not folder:
         raise ConfigError("CLOUDSDK_CONFIG is missing in .env")
@@ -69,3 +76,21 @@ def check_google_login(project: str) -> None:
         raise ConfigError("there is no Google login in the CLOUDSDK_CONFIG folder")
     if json.loads(login.read_text(encoding="utf-8")).get("quota_project_id") != project:
         raise ConfigError("the Google login belongs to a project other than GOOGLE_CLOUD_PROJECT")
+
+
+def _is_github_login(file: Path) -> bool:
+    """Tell whether a login file holds no key, and only a way to exchange GitHub's own token."""
+    try:
+        login = json.loads(file.read_text(encoding="utf-8"))
+        source = login["credential_source"]["url"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return (
+        os.environ.get("GITHUB_ACTIONS") == "true"
+        and login.get("type") == "external_account"
+        and login.get("token_url") == "https://sts.googleapis.com/v1/token"
+        and str(login.get("audience")).startswith("//iam.googleapis.com/projects/")
+        and "service_account_impersonation_url" not in login
+        and str(source).startswith("https://")
+        and "private_key" not in login
+    )

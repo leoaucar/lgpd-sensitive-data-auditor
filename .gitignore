@@ -4,6 +4,7 @@
 !.env.example
 *credentials*.json
 *service-account*.json
+gha-creds-*.json
 
 # Generated synthetic data (rebuilt from a seed, never committed)
 /data/
@@ -13,6 +14,7 @@ synthetic_*.csv
 .venv/
 __pycache__/
 *.egg-info/
+/dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

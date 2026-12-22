@@ -17,17 +17,25 @@ The entry point. `uv run auditor ...` calls `main`.
 | `main` | Reads the command line and runs one command. `day1` is `generate`, `load`, `audit` and `evaluate`, in order. Known errors end with one clear line instead of a traceback |
 | `write_dataset` | Generates the data, writes the CSV files and prints how many rows each has |
 | `load` | The whole path from CSV to Gold: checks the files and settings, sets up Databricks, uploads and builds. Returns the row count of each table |
-| `audit` | Measures Silver and Gold, compares them with the contracts and fills the review queue |
+| `audit` | Runs one audit from your computer, signed in through the browser |
+| `run_audit` | The audit itself: measures Silver and Gold, compares them with the contracts and fills the review queue. The weekly job calls it too |
+| `deploy` | Saves the job's settings, then lets the Databricks tool create or update the job from `databricks.yml` |
 | `measure` | Reads the inventory and protections of one contract's tables, then measures up to four tables at a time |
 | `attempt` | Inside `measure`: measures one table, and turns a failure into its error class so the others continue |
 | `Measurements` | What `measure` returns: columns, protections, profiles, and the tables that failed |
 | `AuditResult` | What `audit` returns: each table's error, the findings, and how many were new |
+| `read_changes`, `Changes` | Compares the latest run with the ones before it, and adds the exposure of the last two |
+| `measured` | Inside `read_changes`: the exposure of one run |
+| `print_changes` | Shows the states, the decisions and the exposure |
 | `NothingToAudit` | The layers have no tables. Without this, every declared column would be reported as missing |
 | `print_audit` | Shows which tables were checked and what was found |
 | `build_report` | The report of the latest run, as text |
 | `write_report` | Saves that report in `eval/reports/day1.md` and prints the score |
 | `explain_with_gemini` | Signs in as the restricted identity, runs the agent one to three times and prints how each item ended |
 | `explain` | One agent run over the latest audit: read, work, save. It takes any model, so the tests use a scripted one |
+| `explain_missing` | The agent's weekly role: only the rules' findings with no explanation. With none, it ends before reaching a model |
+| `key_of` | The queue's key of one of the agent's items |
+| `notify` | The last step of the weekly run: compares, opens an issue if needed, and fails if something went wrong |
 | `Explained` | How one agent run ended |
 | `write_comparison` | Scores the rules and the last three agent runs, and writes `eval/reports/day2.md` |
 | `git_sha` | The version of the code, saved with each run. It ends in `-dirty` if there were unsaved changes |
@@ -44,6 +52,13 @@ The entry point. `uv run auditor ...` calls `main`.
 | `load_settings` | Reads `.env`. Google's project and bucket are only required when asked for. Its values win over the shell, so a work login can't be used by accident |
 | `required` | Inside `load_settings`: returns one setting, or stops and names it |
 | `check_google_login` | Stops unless the Google login belongs to this project |
+| `_is_github_login` | Accepts the short-lived login that GitHub gets, and refuses any stored key |
+
+---
+
+## The weekly job: `src/auditor/job.py`
+
+`main` is what Databricks runs. It refuses any parameter, then does the same audit as `auditor audit`.
 
 ---
 
@@ -170,6 +185,42 @@ The only module that reads the ground truth.
 | `short` | A table's name without the catalog |
 | `bullets` | A list, or "None." |
 | `ratio` | A share, with its counts next to the percentage |
+
+### `history.py`: what changed since the runs before
+
+| Name | What it does |
+|---|---|
+| `compare` | Gives each rule finding its state after the latest run, next to the person's decision |
+| `recorded_runs` | The finished runs, in order, from the first one that saved its findings. Refuses a run that stopped halfway |
+| `_saved_its_findings` | Tells a run that found nothing from an old one that didn't save what it found |
+| `_follow` | Walks through the runs and returns the final state, and the date it counts from |
+| `_was_checked` | Whether a missing finding is really gone |
+| `_changed_since_decision` | Whether there is a kind of data that the person couldn't have seen |
+| `waiting_from_agent` | The agent's findings that nobody decided on |
+| `exposure` | Counts one run's findings, undeclared columns and checked tables |
+| `State` | The five states |
+| `FindingKey` | What makes two findings the same problem |
+| `SeenFinding`, `PastRun` | A finding as one run saw it, and one run |
+| `QueueEntry` | A row of the review queue, as it is now |
+| `Change`, `Exposure` | The answers: one finding's state, and one run's totals |
+| `Changes` | Everything that `auditor changes` and the issue show |
+
+**Worth knowing:** a run is compared with the last one that *checked the table*, not simply the last one. Otherwise, one week without access would make every finding look new again.
+
+### `notice.py`: the public message about an inspection
+
+| Name | What it does |
+|---|---|
+| `write_notice` | Writes the issue, or returns nothing if nobody needs to act |
+| `needs_attention` | Whether one finding is worth an issue: new, changed, or back without having been rejected |
+| `failures_in` | What went wrong, from how each step ended |
+| `Failure` | The four things that can go wrong, each with a fixed text |
+| `Notice` | A title, a body and a hidden marker |
+| `decision` | A person's decision in one known word. Anything else is only "decided" |
+| `safe_name` | Makes a name safe to publish: no Markdown, mention, CPF or phone |
+| `_table`, `_place`, `_exposure` | The parts of the body |
+
+**Worth knowing:** `status` is free text, so someone could type a name in it. That is why the issue only shows words it knows.
 
 ### `comparison.py`: the rules next to the agent
 
@@ -356,10 +407,21 @@ The one module in the package, outside the adapters, that may import platform co
 
 **Worth knowing:** if tagging a new table fails, `_build_table` drops that still-empty table. Otherwise the next load would find it, assume it was finished and leave it unprotected.
 
+### `job.py`: starts the weekly audit
+
+| Name | What it does |
+|---|---|
+| `run_audit_job` | Finds the job by its name, starts it without parameters and waits. Too slow, it is cancelled |
+| `_is_over` | Whether a run ended, well or not |
+| `JobFailed` | The job didn't start or didn't end well. It holds only the kind of error |
+| `save_job_settings` | Keeps the warehouse ID and the restricted identity's ID in the owner's secret scope |
+| `connect_inside_job` | Inside Databricks: signs in as the owner of the job and reads those two IDs with `read` |
+
 ### `agent_store.py`: what the agent reads and saves
 
 | Name | What it does |
 |---|---|
+| `read_unexplained` | The rules' findings of one audit that have no explanation yet |
 | `read_snapshot` | Reads one audit's inventory and measurements into memory |
 | `AgentStore` | The record of one agent run |
 | `AgentStore.start`, `AgentStore.finish` | Record how a run began and ended, with the tokens it used |
@@ -403,6 +465,13 @@ The one module in the package, outside the adapters, that may import platform co
 
 **Worth knowing:** the query first turns the table into one long list of values with `stack`. Each measurement is then written once and the table is read once, however many columns it has.
 
+### `history.py`: reads the past runs
+
+| Name | What it does |
+|---|---|
+| `read_history` | Reads every run and the queue, with four queries at once. It only reads |
+| `to_key` | Turns the four key columns into a `FindingKey` |
+
 ### `sink.py`: saves the results, and reads them back
 
 | Name | What it does |
@@ -411,6 +480,8 @@ The one module in the package, outside the adapters, that may import platform co
 | `AuditLog.start` | Saves the run as `running`. If it stops halfway, it stays that way |
 | `AuditLog.save_inventory` | Every column, with its tags and mask |
 | `AuditLog.save_profiles` | For each table, one row for the whole table and one per column |
+| `AuditLog.save_findings` | What this run found, with the status that each finding has in the queue at that moment |
+| `read_columns` | Every column that existed in one run |
 | `AuditLog.save_coverage` | Which tables were measured, and the kind of error of each one that wasn't |
 | `AuditLog.finish` | How the run ended: `completed`, or `completed_with_gaps` |
 | `AuditLog._insert` | Adds rows to an audit table, sent as one parameter |
@@ -438,6 +509,15 @@ The one module in the package, outside the adapters, that may import platform co
 
 ---
 
+## GitHub: `src/auditor/adapters/github/issues.py`
+
+| Name | What it does |
+|---|---|
+| `GitHubIssues` | The issues of one repo, with the temporary token of a workflow |
+| `GitHubIssues.open_once` | Opens an issue, unless one for the same run exists, open or closed |
+| `GitHubIssues._call` | One request. An error keeps only its HTTP status |
+| `GitHubFailed` | A failed call |
+
 ## SQL files: `sql/`
 
 Each data table has two files. `*.create.sql` runs once, when the table doesn't exist, and sets its tags and masks. `*.load.sql` runs on every load and only replaces or adds rows.
@@ -452,7 +532,7 @@ Each data table has two files. `*.create.sql` runs once, when the table doesn't 
 | `silver/atendimentos` | Visits, with the notes masked |
 | `gold/resumo_faixa_etaria` | People per age band and sex. `HAVING` leaves out groups under 10 |
 | `gold/perfil_territorial` | People per birth date, CEP and sex. Its groups are tiny on purpose (P5) |
-| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage and `gold.review_queue`, which the restricted identity can read and write |
+| `audit/tables.sql` | The runs, the inventory, the measurements, the coverage, what each run found, and `gold.review_queue`, which the restricted identity can read and write |
 | `audit/agent.sql` | The agent's runs and log, and what its identity may write |
 | `audit/functions.sql` | The detectors as SQL, so values never leave Databricks. The patterns come from `detectors.py` |
 
@@ -484,6 +564,12 @@ A standalone script that tested each uncertain platform feature before anything 
 
 ---
 
+## The package: `scripts/build_hook.py`
+
+The job has no repo, so the wheel carries the contracts, the policy, the SQL and the commit. `CommitHook` runs when a wheel is built: `CommitHook.initialize` adds the commit as a `VERSION` file.
+
+---
+
 ## Tests
 
 `uv run pytest tests/unit` needs no network and no login. `uv run pytest tests/integration` needs Databricks and runs only on the owner's machine.
@@ -499,19 +585,24 @@ A standalone script that tested each uncertain platform feature before anything 
 | `unit/test_databricks_adapter.py` | Other catalogs are refused, and errors leak nothing |
 | `unit/test_detectors.py` | What is and isn't a CPF or a phone, and each limit just below and exactly on it |
 | `unit/test_rules.py` | Each finding type has a case that triggers it and one that doesn't, and every finding cites its sources |
+| `unit/test_finding_states.py` | The state of a finding over several weeks, including unchecked and unfinished ones, and what changed since a decision |
 | `unit/test_evaluation.py` | The score of a made-up set, the report, and that a rerun can't write the human columns |
 | `unit/test_profiler.py` | Unknown and hostile names do nothing, errors leak nothing, and one failure doesn't stop the rest |
 | `unit/test_policy.py` | Every cited article has its text, and thirteen questions find the right provision |
 | `unit/test_agent.py` | The tools, each reason to reject, a hostile column name, and every limit |
 | `unit/test_agent_run.py` | A whole run with a fake model, the prompt, what may be saved, and the comparison |
+| `unit/test_inspection.py` | The weekly run: when an issue opens, what it may say, that it opens once, and how a failure is told |
+| `unit/test_deployment.py` | The wheel has every file, the job installs the locked versions and refuses parameters, and the workflow can't start from a pull request |
 | `unit/test_vertex_adapter.py` | No hidden calls to Gemini, no message in an error, and replies sent back unchanged |
 | `unit/test_docs.py` | This page covers every class and function, and the links work |
 | `integration/test_lakehouse.py` | Loads, tags, masks, tokens, grants and planted cases, on the real workspace |
 | `integration/test_measuring.py` | A real audit: no CPF left behind, SQL agrees with Python, and a broken table is "not checked" |
 | `integration/test_agent_queue.py` | A fake agent as the restricted identity: decisions and evidence survive, and no CPF is saved or sent |
+| `integration/test_job.py` | The real weekly job: who started it, who it ran as, and what the restricted identity can't do. It makes no audit |
+| `integration/test_history.py` | Three audits in a row, with one problem fixed, one planted and one table that fails. It restores the demo |
 | `integration/test_review_queue.py` | Two audits in a row: no duplicates, a decision survives, and every finding can be traced |
 
-`detector_cases.py` holds the detector cases that the unit and the integration tests share. `scripted_llm.py` is a fake model that follows a script, with a small invented library database. `integration/conftest.py` holds the logins.
+`detector_cases.py` holds the detector cases that the unit and the integration tests share. `scripted_llm.py` is a fake model that follows a script, with a small invented library database. `integration/conftest.py` holds the logins, and `restored`, which puts the queue and the runs back after a test that audits.
 
 ## Other files
 
@@ -532,4 +623,7 @@ A standalone script that tested each uncertain platform feature before anything 
 | `DATA_NOTICE.md` | Why the data can't be real |
 | `AGENTS.md` | Rules for AI coding agents working on this repo |
 | `.github/workflows/ci.yml` | The four checks that run on every pull request |
+| `.github/workflows/inspection.yml` | The weekly inspection. For now it only starts by hand |
+| `databricks.yml` | The weekly job: what runs, with which packages, and who may start it |
+| `deploy/job-requirements.txt` | The exact package versions for that job, taken from `uv.lock` |
 | `pyproject.toml`, `uv.lock` | Settings of the tools, and the exact version of every package |

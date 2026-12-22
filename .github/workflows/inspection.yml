@@ -1,0 +1,62 @@
+name: Weekly inspection
+
+# REVIEW: never add `pull_request` here. Code from a stranger must not run next to these logins.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Two inspections never overlap. The second one waits.
+concurrency:
+  group: inspection
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The secrets are in this environment, which only `main` can use.
+    environment: inspection
+    permissions:
+      contents: read
+      id-token: write # proves to Google which repo, branch and workflow this is
+      issues: write
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+      RESTRICTED_CLIENT_ID: ${{ secrets.RESTRICTED_CLIENT_ID }}
+      RESTRICTED_CLIENT_SECRET: ${{ secrets.RESTRICTED_CLIENT_SECRET }}
+      GOOGLE_CLOUD_PROJECT: lgpd-auditor-demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+
+      - name: Audit, inside Databricks
+        id: audit
+        run: uv run --no-sync auditor inspect
+
+      # There is no Google key. The login lasts a few minutes, so it comes right before its use.
+      - name: Sign in to Google
+        continue-on-error: true
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: lgpd-auditor-demo
+          workload_identity_provider: ${{ secrets.GOOGLE_LOGIN_PROVIDER }}
+
+      # If the agent fails, the inspection still finishes and says so.
+      - name: Explain what has no explanation
+        id: explain
+        continue-on-error: true
+        run: uv run --no-sync auditor explain --missing
+
+      - name: Tell people, if needed
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AUDIT: ${{ steps.audit.outcome }}
+          EXPLAIN: ${{ steps.explain.outcome }}
+        run: uv run --no-sync auditor notify --audit "$AUDIT" --explain "$EXPLAIN"

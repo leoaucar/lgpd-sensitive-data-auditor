@@ -88,6 +88,8 @@ class Finding(Model):
     contract_ref: str = Field(min_length=1)
     article_id: str = Field(min_length=1)
     summary: str
+    # What the detectors recognized, if the finding is about that. The names, never a value.
+    kinds: list[Identifier] = Field(default_factory=list)
     profile_id: str | None = None
     inventory_run_id: str | None = None
 

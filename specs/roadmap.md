@@ -7,7 +7,7 @@ The four specs of the MVP, in order, and what comes after them. Each `spec.md` h
 | 1 | [`data_foundation`](2026-12-21-data_foundation/spec.md) | T0–T3b | done, 2026-12-21 |
 | 2 | [`deterministic_audit`](2026-12-21-deterministic_audit/spec.md) | T4–T6 | done, 2026-12-21 |
 | 3 | [`agent_enrichment`](2026-12-22-agent_enrichment/spec.md) | T7–T9 | done, 2026-12-22 |
-| 4 | `routine_inspections` | T10–T12 | not written yet |
+| 4 | [`routine_inspections`](2026-12-22-routine_inspections/spec.md) | T10–T12 | implementing |
 
 ## Done
 
@@ -23,23 +23,12 @@ An AI agent that explains each finding, cites the policy and proposes a fix, wit
 ## Next
 
 ### 4. Routine inspections
-A weekly run that shows what changed. It is written after spec 3 is validated, because the results may change it.
+A weekly run that shows what changed. The results of spec 3 changed it: the weekly agent only explains, and doesn't look for problems.
 
 **Before starting (owner)**
-- [ ] Retry the Google Cloud spend cap. Today's budget only sends alerts, and a weekly run spends without anyone watching.
+- [x] Create the spend cap for Vertex AI (confirmed on 2026-12-22), next to today's budget, which only sends alerts. A token quota was tested on 2026-12-22 and isn't enforced.
 
-**Draft requirements**
-- **R1. Run comparison.** Each finding is new, open (with its age), resolved or reopened.
-- **R2. "Not checked" is never "resolved".** A finding is resolved only if its table was checked in that run.
-- **R3. Human decisions survive** every change of state.
-- **R4. Exposure before and after.** A few counts show whether things improved between runs.
-- **R5. Weekly, with no browser login.** GitHub Actions is the only scheduler. It starts a Databricks job that runs as the owner. The agent's identity may start that job but not edit it.
-- **R6. Few secrets.** The Google login is keyless and limited to this repo. Databricks needs one stored secret, for the restricted identity only.
-- **R7. One GitHub Issue per run with new findings.** It is labelled synthetic, holds no raw values, and a rerun doesn't duplicate it.
-- **R8. Visible failures.** A run that stops or has gaps never looks clean.
-- **R9. Documentation.** Both READMEs, in English and Portuguese, and the Day 2 learning notes.
-
-**Acceptance:** two runs, with one manual fix and one new violation between them, show new, open and resolved findings.
+The requirements are in its approved [`spec.md`](2026-12-22-routine_inspections/spec.md).
 
 **Main risk:** `auditor audit` signs in through a browser and runs on the owner's computer. The first task tests whether it can run as a Databricks job.
 

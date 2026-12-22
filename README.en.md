@@ -136,6 +136,7 @@ This generates the data, builds every layer, audits it and writes the report, in
 |---|---|
 | `uv run auditor load --source local` | Builds every layer from the generated files |
 | `uv run auditor audit` | Measures Silver and Gold, and fills the review queue |
+| `uv run auditor changes` | Shows what is new, still open, resolved or back since the audits before |
 | `uv run auditor evaluate` | Scores the latest audit and writes `eval/reports/day1.md` |
 | `uv run auditor explain --runs 3` | Lets the AI agent explain the latest audit, three times. Needs Google Cloud |
 | `uv run auditor compare` | Scores the rules and the three agent runs, and writes `eval/reports/day2.md` |

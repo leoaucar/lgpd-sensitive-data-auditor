@@ -14,16 +14,27 @@ dependencies = [
 
 [project.scripts]
 auditor = "auditor.cli:main"
+audit-job = "auditor.job:main"
 
 [dependency-groups]
 dev = ["mypy>=1.18", "pytest>=8.4", "ruff>=0.14", "types-pyyaml>=6.0"]
 
 [build-system]
-requires = ["uv_build>=0.13.15,<0.14"]
-build-backend = "uv_build"
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
 
-[tool.uv.build-backend]
-module-name = "auditor"
+[tool.hatch.build.targets.wheel]
+packages = ["src/auditor"]
+
+# The Databricks job has no repo, only the wheel, so these folders travel inside it.
+[tool.hatch.build.targets.wheel.force-include]
+contracts = "auditor/_repo/contracts"
+policy = "auditor/_repo/policy"
+sql = "auditor/_repo/sql"
+
+# Adds the commit, because there is no git where the job runs.
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "scripts/build_hook.py"
 
 [tool.pytest.ini_options]
 # Integration tests need Databricks, so they only run when named explicitly.

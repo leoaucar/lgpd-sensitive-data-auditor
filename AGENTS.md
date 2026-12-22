@@ -55,8 +55,12 @@ Code, docs and commits are in English, except `README.pt.md`. A change to `READM
 | `uv run auditor generate --seed 42 --people 10000` | Writes the synthetic CSV files to `data/` |
 | `uv run auditor load` | Fills every layer. `--source local` skips the bucket |
 | `uv run auditor audit` | Measures Silver and Gold, and fills the review queue |
+| `uv run auditor changes` | Shows what is new, open, reopened, resolved or not checked since the runs before |
 | `uv run auditor evaluate` | Scores the latest audit and writes `eval/reports/day1.md` |
 | `uv run auditor explain --runs 3` | Lets Gemini explain the latest audit, three times. Costs a few cents |
+| `uv run auditor explain --missing` | The agent's weekly role: only findings with no explanation |
+| `uv run auditor deploy` | Creates or updates the weekly job on Databricks. Ask the owner first |
+| `uv run auditor inspect` | Starts that job as the restricted identity, and waits |
 | `uv run auditor compare` | Scores the rules and the last three agent runs, and writes `eval/reports/day2.md` |
 | `uv run auditor day1` | `generate`, `load`, `audit` and `evaluate` |
 | `uv run auditor reset` | Drops the demo schemas, after typing the catalog name |
